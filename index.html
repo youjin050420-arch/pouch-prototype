@@ -1535,7 +1535,7 @@ function previewHtml() {
         <p class="pv-src">${note} ${v.imgUrl || v.url ? `<a href="${esc(v.imgUrl || v.url)}" target="_blank" rel="noopener">원본 열기</a>` : ''}${v.myImg || !off ? '' : ` · <button class="link pv-link" data-act="pv-official">공식몰 사진으로</button>`}${v.myImg ? ` · <button class="link pv-link" data-act="pv-unimg">사진 빼기</button>` : ''}</p>` : shotBox}</div>
       ${v.fromShare ? '<p class="pv-from">공유 문구에서 제품명을 채웠어요. 맞는지 확인해 주세요.</p>' : ''}
       <div class="pv-f">
-        ${[['brand','브랜드','예) 롬앤'],['name','제품명','예) 쥬시 래스팅 틴트']].map(([k,title,hint])=>`<div><label for="field-${k}" class="pv-k">${title}</label><div class="lens-line"><input id="field-${k}" class="input" data-in="pv" data-k="${k}" value="${esc(v[k])}" placeholder="${esc(hint)}" autocomplete="off"><button type="button" class="lens-btn" data-act="lens-${k}" aria-label="${title} 검색">${I.search}</button></div></div>`).join('')}
+        ${[['brand','브랜드','예) 롬앤'],['name','제품명','예) 쥬시 래스팅 틴트']].map(([k,title,hint])=>`<div><label for="field-${k}" class="pv-k">${title}</label><div class="lens-line in-field"><input id="field-${k}" class="input" data-in="pv" data-k="${k}" value="${esc(v[k])}" placeholder="${esc(hint)}" autocomplete="off" enterkeyhint="search"><button type="button" class="lens-btn" data-act="lens-${k}" aria-label="${title} 검색">${I.search}</button></div></div>`).join('')}
         <div class="pv-2"><label><span class="pv-k">컬러 <small>선택</small></span><input class="input" data-in="pv" data-k="shade" value="${esc(v.shade)}" placeholder="예) 25 베어 그레이프" autocomplete="off"></label><div id="pvPalette">${optionUI(v)}</div>
           <label><span class="pv-k">가격 <small>선택</small></span><input class="input" data-in="pv" data-k="price" value="${esc(v.price)}" placeholder="예) 13000" inputmode="numeric" autocomplete="off"><small id="pvPriceHint">${esc(v.priceNote||'')}</small></label></div>
         <div><span class="pv-l">종류 <small>제품명으로 골라 뒀어요</small></span><div class="wrapchips">${CATS.map(c => `<button class="chip sm${v.cat === c ? ' on' : ''}" data-act="pv-cat" data-c="${esc(c)}">${esc(CAT_SHORT[c] || c)}</button>`).join('')}</div></div>
@@ -2982,6 +2982,9 @@ body.swiping #app > .hero-img,body.swiping #app > .d-head,body.swiping #app > .s
 @media (max-width:800px),(pointer:coarse){body input:not([type]),body input:is([type=text],[type=search],[type=url],[type=number],[type=email],[type=tel]),body textarea,body select{font-size:max(16px,1rem)!important}}
 .lens-line{display:flex;align-items:center;gap:6px}.lens-line .input{flex:1;min-width:0}.lens-btn{display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--line2);background:#fff;border-radius:12px;color:var(--ink);flex:none}.lens-btn svg{width:19px;height:19px}#finderHits{display:grid;max-height:40vh;overflow:auto;margin:12px 0}.lens-hit{display:flex;gap:10px;align-items:center;padding:12px 4px;text-align:left;border-bottom:1px solid var(--line);min-height:44px}.lens-hit img{width:42px;height:42px;object-fit:cover;border-radius:7px}.lens-line:focus-within .lens-btn{border-color:var(--sub)}#sheet .lens-line{margin-top:12px}
 #pvPalette:empty,#pvPriceHint:empty{display:none}.opt-open{display:flex;align-items:center;gap:3px;background:var(--soft,#faf6f7);border-radius:12px;padding:8px 12px;font-weight:700;font-size:13px}.opt-open svg{width:15px}.opt-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0;max-height:49vh;overflow:auto}.opt-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;border:1px solid var(--line);border-radius:10px;padding:6px;font-size:12px;word-break:keep-all}.opt-tile img{width:52px;height:52px;object-fit:contain}.opt-tile img[hidden]{display:none}.opt-tile.picked{border-color:var(--rose);font-weight:800}.price-origin,#pvPriceHint{color:var(--sub);font-size:12px}
+/* 돋보기를 입력칸 안으로 */
+.lens-line.in-field{position:relative;display:block}.lens-line.in-field .input{width:100%;padding-right:48px}.lens-line.in-field .lens-btn{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;background:transparent;color:var(--sub);border-radius:10px}.lens-line.in-field .input:focus+.lens-btn{color:var(--ink)}
+#finderHits{max-height:52vh}.lens-hit span{font-size:14px;line-height:1.35}
 
 </style>
 <script>(() => {
@@ -2994,19 +2997,26 @@ body.swiping #app > .hero-img,body.swiping #app > .d-head,body.swiping #app > .s
   ACT['palette-open']=()=>{const v=A.pv;if(!v.colors?.length)return;openSheet(`<h3>기록할 컬러 선택</h3><p class="sd">${esc(v.colorSource||'상품 페이지')} · ${v.colors.length}종${v.multi?' · 세트에서 기록할 컬러 한 가지를 골라 주세요.':''}</p><div class="opt-grid">${v.colors.map((x,i)=>`<button type="button" class="opt-tile${v.shade===x.label?' picked':''}" data-act="palette-pick" data-i="${i}">${x.img?`<img alt="" src="${esc(x.img)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true">`:''}<span>${esc(x.label)}</span></button>`).join('')}</div><button type="button" class="link" data-act="sheet-close">닫기</button>`);};
   ACT['palette-pick']=el=>{const v=A.pv,x=v.colors?.[+el.dataset.i];if(!x)return;v.shade=x.label;v.autoShade=true;closeSheet();rerender();};
 
+  /* 브랜드·제품명 칸: 엔터(또는 칸 안 돋보기)로 바로 검색 */
   let finder=null;
-  function redrawHits(){const f=finder, box=$('#finderHits');if(!f||!box)return;
-    const q=foldProduct(f.q), brand=f.v.brand.trim();
-    f.list=f.kind==='brand'?BRANDS.filter(x=>foldProduct(x).includes(q)).map(name=>({name})):f.remote||STORE_PICKS.filter(x=>x.brand===brand&&foldProduct(x.name).includes(q));
-    box.innerHTML=f.list.map((x,i)=>`<button type="button" class="lens-hit" data-act="lens-pick" data-i="${i}">${x.img?`<img src="${esc(x.img)}" alt="" referrerpolicy="no-referrer">`:''}<span>${esc(x.name)}</span></button>`).join('') || `<p class="sd">${f.kind==='brand'?'일치하는 브랜드가 없어요. 직접 입력해 주세요.':f.busy?'공식몰에서 찾고 있어요.':f.remote || !officialOf(brand)?'일치하는 제품이 없어요. 직접 입력해도 돼요.':'제품명을 입력하고 공식몰에서 검색해 주세요.'}</p>`;
-  }
-  function openFinder(kind){const v=A?.pv;if(!v)return;if(kind==='name'&&!v.brand.trim())return toast('브랜드를 먼저 입력해 주세요');const f=finder={v,kind,q:kind==='brand'?v.brand:v.name,remote:null};const b=v.brand.trim(),off=officialOf(b),home=OFFICIAL_HOME[b];openSheet(`<h3>${kind==='brand'?'브랜드 검색':esc(b)+' 제품 검색'}</h3><div class="lens-line"><input id="finderText" class="input" aria-label="검색어" placeholder="${kind==='brand'?'브랜드':'제품명'} 입력" value="${esc(f.q)}" autocomplete="off"></div><div id="finderHits"></div>${kind==='name'&&off?`<button class="btn line md" data-act="lens-remote">${I.search}공식몰에서 검색</button>`:''}${kind==='name'&&home?`<a class="link" href="${esc(home)}" target="_blank" rel="noopener">공식몰 열기</a>`:''}<button class="link" data-act="sheet-close">닫기</button>`,()=>{finder=null;});redrawHits();$('#finderText').focus();$('#finderText').select();}
-  document.addEventListener('input',e=>{if(e.target.id==='finderText'&&finder){finder.q=e.target.value;finder.remote=null;finder.busy=false;redrawHits();}});
-  document.addEventListener('keydown',e=>{if(e.target.id==='finderText'&&e.key==='Enter'&&!e.isComposing&&finder?.kind==='name'&&officialOf(finder.v.brand)){e.preventDefault();ACT['lens-remote']();}});
+  const hitRows=list=>list.map((x,i)=>`<button type="button" class="lens-hit" data-act="lens-pick" data-i="${i}">${x.img?`<img src="${esc(x.img)}" alt="" referrerpolicy="no-referrer">`:''}<span>${esc(x.name)}</span></button>`).join('');
+  const showHits=(f,title,note)=>{finder=f;openSheet(`<h3>${title}</h3>${note?`<p class="sd">${note}</p>`:''}<div id="finderHits">${hitRows(f.list)}</div><button type="button" class="link" data-act="sheet-close">여기 없어요 · 입력한 대로 쓸게요</button>`,()=>{finder=null;});};
+  const focusField=k=>setTimeout(()=>{const i=$(`[data-in="pv"][data-k="${k}"]`);i&&i.focus();},60);
+  function pickHit(f,c){const v=f.v;if(A?.pv!==v)return;if(f.kind!=='brand'||v.brand!==c.name)clearProductFacts(v);
+    if(f.kind==='brand'){if(v.brand!==c.name&&v.imgFrom){v.img=v.imgUrl=v.imgFrom='';}v.brand=c.name;rerender();focusField('name');}
+    else{Object.assign(v,{name:c.name,img:c.img||v.img,imgUrl:c.url||v.imgUrl,imgFrom:c.img?v.brand.trim()+' 공식몰':v.imgFrom,cat:guessCat(c.name)});rerender();enrichOptions(v,c);}}
+  async function runSearch(kind){const v=A?.pv;if(!v)return;const inp=$(`[data-in="pv"][data-k="${kind}"]`);if(inp)v[kind]=inp.value;const q=v[kind].trim();
+    if(kind==='brand'){if(!q)return toast('브랜드를 입력해 주세요');const list=BRANDS.filter(x=>foldProduct(x).includes(foldProduct(q))).map(name=>({name}));const exact=list.find(x=>foldProduct(x.name)===foldProduct(q));const f={v,kind,list};
+      if(exact)return pickHit(f,exact);if(list.length===1)return pickHit(f,list[0]);if(!list.length){toast('목록에 없는 브랜드예요. 입력한 대로 써도 돼요');return focusField('name');}return showHits(f,'이 브랜드인가요?','');}
+    const b=v.brand.trim();if(!b){toast('브랜드를 먼저 입력해 주세요');return focusField('brand');}if(!q)return toast('제품명을 입력해 주세요');
+    inp&&inp.blur();let list=STORE_PICKS.filter(x=>x.brand===b&&foldProduct(x.name).includes(foldProduct(q)));
+    if(officialOf(b)){toast(`${officialOf(b).brand} 공식몰에서 찾고 있어요`);const res=await officialSearch(b,q).catch(()=>null);if(A?.pv!==v||v.brand.trim()!==b||v.name.trim()!==q)return;const seen=new Set(list.map(x=>x.url));list=list.concat((res?.list||[]).filter(x=>x.name&&!seen.has(x.url)));}
+    if(!list.length)return toast(officialOf(b)||STORE_PICKS.some(x=>x.brand===b)?'공식몰에서 못 찾았어요. 입력한 대로 담아도 돼요':`${b}는 아직 검색을 지원하지 않아요. 입력한 대로 담아도 돼요`);
+    showHits({v,kind,list},`${esc(b)} 제품 중에서 골라 주세요`,'고르면 이름 · 사진 · 컬러 · 가격을 채워 드려요.');}
+  document.addEventListener('keydown',e=>{const el=e.target;if(e.key!=='Enter'||e.isComposing||e.keyCode===229||!el.dataset||el.dataset.in!=='pv'||!['brand','name'].includes(el.dataset.k))return;e.preventDefault();runSearch(el.dataset.k);});
   Object.assign(ACT,{
-    'lens-brand':()=>openFinder('brand'),'lens-name':()=>openFinder('name'),
-    'lens-remote':async()=>{const f=finder;if(!f||f.busy)return;const q=f.q.trim();if(!q)return toast('제품명을 입력해 주세요');f.busy=true;redrawHits();const res=await officialSearch(f.v.brand,q).catch(()=>null);if(finder!==f||f.q.trim()!==q)return;f.busy=false;f.remote=res?.list?.filter(x=>x.name)||[];redrawHits();},
-    'lens-pick':el=>{const f=finder,c=f?.list[+el.dataset.i];if(!f||!c||A?.pv!==f.v)return;const v=f.v;if(f.kind!=='brand'||v.brand!==c.name)clearProductFacts(v);if(f.kind==='brand'){if(v.brand!==c.name&&v.imgFrom){v.img=v.imgUrl=v.imgFrom='';}v.brand=c.name;}else{Object.assign(v,{name:c.name,img:c.img,imgUrl:c.url,imgFrom:v.brand.trim()+' 공식몰',cat:guessCat(c.name)});}closeSheet();rerender();if(f.kind==='name')enrichOptions(v,c);}
+    'lens-brand':()=>runSearch('brand'),'lens-name':()=>runSearch('name'),
+    'lens-pick':el=>{const f=finder,c=f?.list[+el.dataset.i];if(!f||!c)return;closeSheet();pickHit(f,c);}
   });
   document.addEventListener('error',e=>{const im=e.target,v=A?.pv;if(!im?.dataset?.pvPhoto||!v||!im.isConnected||v.myImg||im.getAttribute('src')!==v.img)return;const old=v.img;v.img=v.imgFrom=v.imgUrl='';redrawPhoto(v);const next=exactOfficialPhoto(v,STORE_PICKS.filter(x=>x.brand===v.brand.trim()));if(next&&next.img!==old){setStorePhoto(v,next);redrawPhoto(v);}},true);
   const pickSheet = (res, onPick) => {
