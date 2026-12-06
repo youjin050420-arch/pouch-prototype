@@ -1570,18 +1570,82 @@ function shopLinks(r) {
 }
 const goLinks = r => { const L = shopLinks(r); return L.length ? `<div class="go-links">${L.map(x => `<a class="go-l ${x.k}" href="${esc(x.u)}" target="_blank" rel="noopener"><b>${esc(x.t)}</b>${x.sub ? `<small>${x.sub}</small>` : ''}<span>${I.ext}</span></a>`).join('')}</div>` : ''; };
 
+/* ---------- 온보딩 · 홈 빈 화면 그래픽 ---------- */
+const OB_KEY = 'pouch.ob.v2';
+const obSeen = () => { try { return !!localStorage.getItem(OB_KEY); } catch { return true; } };
+const shp = (m, c, cls = '') => `<i class="sh ${cls}" style="--m:var(--m-${m});--c:${c}"></i>`;
+const spk = (cls) => `<i class="spk ${cls}"></i>`;
+
+/* 기능 소개 그래픽 3장 */
+const OB_ART = [
+  () => `<div class="art art-add">
+      <div class="aa-link"><span class="aa-ic">${I.link}</span><span class="aa-url"><b></b><b></b></span></div>
+      <div class="aa-tile"><b>pouch</b></div>
+      ${shp('lip', '#FF5A36', 'aa-p p1')}${shp('palette', '#4D7CFE', 'aa-p p2')}${shp('cushion', '#A98BFF', 'aa-p p3')}
+      ${spk('s1')}${spk('s2')}${spk('s3')}</div>`,
+  () => `<div class="art art-test">
+      <div class="at-hand"><i class="st st1"></i><i class="st st2"></i><i class="st st3"></i></div>
+      <div class="at-faces">${RATES.map((x, i) => `<span class="f f${i + 1}">${rateSvg(x.m)}</span>`).join('')}</div>
+      ${spk('s1')}${spk('s2')}</div>`,
+  () => `<div class="art art-pick">
+      <div class="ap-row r1"><i class="n">1</i><i class="th" style="--c:#FF4FA3"></i><i class="ln"></i></div>
+      <div class="ap-row r2"><i class="n">2</i><i class="th" style="--c:#4D7CFE"></i><i class="ln"></i></div>
+      <div class="ap-row r3"><i class="n">3</i><i class="th" style="--c:#A98BFF"></i><i class="ln"></i></div>
+      <b class="ap-best">Best!</b><i class="ap-burst">1</i>${spk('s1')}${spk('s2')}</div>`
+];
+const OB_INTRO = [
+  { t: '링크 하나로 담기', s: '공유 문구를 붙여넣으면 끝' },
+  { t: '매장에서 바로 기록', s: '발라 보고 얼굴 버튼만 톡' },
+  { t: '살 것만 쏙', s: '순위로 골라 쇼핑리스트에' }
+];
+
+/* 피부 정보 그래픽 선택지 */
+const SHADE_C = { '13호': '#F7E3D6', '17호': '#F0D2BD', '19호': '#E8C3A7', '21호': '#DDB291', '23호': '#CC9C78', '25호 이상': '#AF7F5B' };
+const veins = (a, b) => `<svg viewBox="0 0 80 48" class="vein"><path d="M8 30 C24 22 34 34 52 24 S70 20 76 16" stroke="${a}" /><path d="M10 40 C26 34 40 42 58 34" stroke="${b}" /><path d="M30 14 C40 20 46 16 60 12" stroke="${a}" /></svg>`;
+const TONE_ART = {
+  '쿨톤': () => `<span class="tn-art">${veins('#7A6FE0', '#5E7BEA')}<i class="ring silver"></i></span>`,
+  '웜톤': () => `<span class="tn-art">${veins('#5FA36A', '#7DAF5A')}<i class="ring gold"></i></span>`,
+  '뉴트럴': () => `<span class="tn-art">${veins('#7A6FE0', '#5FA36A')}<i class="ring half"></i></span>`,
+  '잘 모르겠어요': () => `<span class="tn-art q"><b>?</b></span>`
+};
+const TYPE_ART = {
+  '건성': `<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="#FFF1E6"/><path d="M14 18l5 4-3 5 5 3M30 14l-2 6 5 3-2 5M22 32l4 3 4-2" stroke="#E0A27A" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  '중성': `<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="#EAF0FF"/><path d="M16 27c4 5 12 5 16 0" stroke="#4D7CFE" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="18" cy="20" r="2" fill="#4D7CFE"/><circle cx="30" cy="20" r="2" fill="#4D7CFE"/><path d="M36 10l1.2 3 3 1.2-3 1.2L36 18.4l-1.2-3-3-1.2 3-1.2z" fill="#FF4FA3"/></svg>`,
+  '복합성': `<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="#F2EDFF"/><path d="M14 14h20v5h-7.5v17h-5V19H14z" fill="#A98BFF" opacity=".55"/><circle cx="14" cy="30" r="2.4" fill="#E9C8B8"/><circle cx="34" cy="30" r="2.4" fill="#E9C8B8"/></svg>`,
+  '지성': `<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="#E8F7FF"/><path d="M18 12c3 5 5 8 5 11a5 5 0 0 1-10 0c0-3 2-6 5-11zM31 20c2.4 4 4 6 4 8.4a4 4 0 0 1-8 0c0-2.4 1.6-4.4 4-8.4z" fill="#4DC3FF"/><circle cx="16.5" cy="22" r="1.3" fill="#fff"/></svg>`,
+  '민감성': `<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="#FFEDED"/><circle cx="17" cy="20" r="2.6" fill="#FF6B6B"/><circle cx="29" cy="17" r="2" fill="#FF8A8A"/><circle cx="31" cy="28" r="2.8" fill="#FF6B6B"/><circle cx="20" cy="31" r="2" fill="#FF8A8A"/><circle cx="25" cy="24" r="1.6" fill="#FF8A8A"/></svg>`
+};
+const OB_SKIN = [
+  { k: 'shade', t: '내 피부 호수는?', s: '쓰는 파운데이션 호수를 골라요' },
+  { k: 'tone', t: '피부 톤은?', s: '손목 안쪽 혈관 색으로 볼 수 있어요' },
+  { k: 'type', t: '피부 타입은?', s: '세안하고 몇 시간 뒤 느낌이에요' }
+];
+function obSkinBody(k, v) {
+  const g = SKIN.find(x => x.k === k), on = o => v === o ? ' on' : '';
+  if (k === 'shade') return `<div class="ob-shade">${g.opts.filter(o => SHADE_C[o]).map(o => `<button class="sd-o${on(o)}" data-ob="pick" data-k="shade" data-v="${esc(o)}"><i style="background:${SHADE_C[o]}"></i><span>${esc(o.replace(' 이상', '+'))}</span></button>`).join('')}</div>
+    <div class="sd-scale"><span>밝은 피부</span><i></i><span>어두운 피부</span></div>
+    <button class="ob-unk${on('잘 모르겠어요')}" data-ob="pick" data-k="shade" data-v="잘 모르겠어요">잘 모르겠어요</button>`;
+  if (k === 'tone') return `<div class="ob-tone">${g.opts.map(o => `<button class="tn-o${on(o)}" data-ob="pick" data-k="tone" data-v="${esc(o)}">${TONE_ART[o]()}<b>${esc(o)}</b><small>${o === '쿨톤' ? '파랑·보라 혈관 · 실버' : o === '웜톤' ? '초록 혈관 · 골드' : o === '뉴트럴' ? '둘 다 섞여 보여요' : '나중에 알려 줘도 돼요'}</small></button>`).join('')}</div>`;
+  return `<div class="ob-type">${g.opts.map(o => `<button class="tp-o${on(o)}" data-ob="pick" data-k="type" data-v="${esc(o)}">${TYPE_ART[o] || ''}<b>${esc(o)}</b><small>${{ 건성: '당기고 각질', 중성: '편안해요', 복합성: 'T존만 번들', 지성: '전체가 번들', 민감성: '쉽게 붉어져요' }[o] || ''}</small></button>`).join('')}</div>`;
+}
+
+/* 홈 빈 화면: 파우치에 화장품이 쏙쏙 */
+const hookHtml = () => `<div class="hook">
+    <div class="hook-art">
+      <div class="hk-tile"><b>pouch</b></div>
+      ${shp('lip', '#FF5A36', 'hk-p p1')}${shp('palette', '#4D7CFE', 'hk-p p2')}${shp('cushion', '#A98BFF', 'hk-p p3')}${shp('drop', '#FF4FA3', 'hk-p p4')}
+      ${spk('s1')}${spk('s2')}${spk('s3')}</div>
+    <h2>첫 화장품을 담아 볼까요?</h2>
+    <p>링크나 공유 문구만 붙여넣으면 돼요</p>
+    <button class="btn rose" data-act="go" data-h="#/add">${I.plus}첫 제품 담기</button>
+    <div class="hook-links"><button class="link" data-act="ob-replay">사용법 보기</button><i>·</i><button class="link" data-act="new-drawer">서랍 만들기</button></div>
+  </div>`;
+
+
 const VIEWS = {};
 /* ---------- 홈 ---------- */
 VIEWS.home = () => {
-  if (!records.length && !drawers.length) return `
-    <div class="empty-hero"><h2>사고 싶은 화장품,<br>링크 하나로 담아 두세요</h2><p>매장에서 발라 보고 기록하면, 살 제품을 골라 드려요.</p>
-      <div class="steps">
-        <div class="step"><b>1</b><span><strong>공유 문구나 링크로 담기</strong>쇼핑앱 공유 문구를 붙여넣으면 제품명이 채워지고, 사진은 공식몰에서 찾거나 캡처로 넣어요</span></div>
-        <div class="step"><b>2</b><span><strong>매장에서 하나씩 테스트</strong>발색·지속력을 얼굴 버튼으로 빠르게 기록해요</span></div>
-        <div class="step"><b>3</b><span><strong>결과 보고 살 것 정하기</strong>순위와 토너먼트로 고르고 쇼핑리스트에 담아요</span></div>
-      </div>
-      <button class="btn rose" data-act="go" data-h="#/add">${I.plus}첫 제품 담기</button></div>
-    <div style="text-align:center;margin-top:10px"><button class="link" data-act="new-drawer">서랍부터 만들래요</button></div>`;
+  if (!records.length && !drawers.length) return hookHtml();
   const live = records.filter(r => r.decision !== 'pass'), c = counts(live), skin = skinText(profile);
   const recent = live.slice().sort((a, b) => b.createdAt - a.createdAt).slice(0, 8);
   const buys = records.filter(r => r.decision === 'buy' && !r.bought).sort((a, b) => (a.priority || 99) - (b.priority || 99));
@@ -2072,8 +2136,8 @@ VIEWS.plan = () => {
 /* ---------- 마이 ---------- */
 VIEWS.my = () => {
   const sk = profile || {};
-  return `<div class="wrap" style="padding-top:6px"><h2 style="font-size:22px;font-weight:800;letter-spacing:-.6px">마이</h2>
-    <div class="sec" style="padding:18px 0 0"><div class="sec-h"><h2>내 피부</h2></div><p class="small muted" style="margin:-6px 0 12px">기록할 때 함께 남겨서 나중에 비교할 때 참고해요.</p>
+  return `<div class="wrap" style="padding-top:6px"><div class="my-h"><h2 style="font-size:22px;font-weight:800;letter-spacing:-.6px">마이</h2><button class="link" style="font-size:13px;color:var(--sub);min-height:0;padding:6px 0" data-act="ob-replay">사용법 다시 보기</button></div>
+    <div class="sec" style="padding:18px 0 0"><div class="sec-h"><h2>내 피부</h2><button class="more" data-act="ob-skin-again">그림으로 고르기</button></div><p class="small muted" style="margin:-6px 0 12px">기록할 때 함께 남겨서 나중에 비교할 때 참고해요.</p>
       ${SKIN.map(g => `<div class="field" style="margin-bottom:14px"><span class="lbl" style="font-size:13px">${g.t}</span><div class="wrapchips">${g.opts.map(o => `<button class="chip sm${sk[g.k] === o ? ' on' : ''}" data-act="skin" data-k="${g.k}" data-v="${esc(o)}">${o}</button>`).join('')}</div></div>`).join('')}</div>
     <div class="hr" style="margin:10px calc(var(--pad) * -1) 0"></div>
     <div class="sec" style="padding:20px 0 0"><div class="sec-h"><h2>휴지통</h2></div><button class="tr-entry" data-act="go" data-h="#/trash"><span style="width:22px;color:var(--red);flex:none">${I.trash}</span><span style="flex:1"><b style="display:block;font-size:14px">안 맞았던 제품 ${trashAll().length}개</b><span class="xs muted">저절로 비워지지 않아요. 다시 담으려 하면 알려드려요</span></span><span style="width:18px;color:#A9A9B2;flex:none">${I.chev}</span></button></div>
@@ -2527,7 +2591,7 @@ const purged = purgePassed();
 hist.push(location.hash || '#/');
 render();
 if (purged) toast(`패스한 제품 ${purged}개를 정리했어요`);
-if (!profile && records.length) setTimeout(onboard, 400);
+
 
 </script>
 <script>(()=>{const M={'내 서랍':'palette','쇼핑리스트':'lip','살 거예요':'lip','살까요?':'lip','최근 담은 제품':'drop','비슷한 상품':'drop','테스트 기록':'swatch','컬러':'swatch','순위와 결정':'cushion','내 피부':'cushion','기록 백업':'pan','마음에 안 든 제품':'pan','매장에 없었던 제품':'drop','아직 테스트 안 한 제품':'drop'};
@@ -2906,9 +2970,6 @@ body.swiping #app > .hero-img,body.swiping #app > .d-head,body.swiping #app > .s
     A.err = null; A.pv = { url: '', shop: '', img: '', got: false, brand: '', name: '', shade: '', price: '', cat: '기타', myImg: '', manual: true };
     A.step = 'preview'; rerender(); scrollTo(0, 0); setTimeout(() => { const i = $('[data-in="pv"][data-k="brand"]'); i && i.focus(); }, 60);
   };
-  /* 첫 제품을 담고 나면 피부 정보를 물어봐요 (처음 들어오자마자 묻지 않아요) */
-  const commit0 = commit;
-  commit = function () { const out = commit0.apply(this, arguments); if (!profile && records.length && !window.__obAsked) { window.__obAsked = true; setTimeout(() => { if (!profile) onboard(); }, 900); } return out; };
   Object.assign(ACT, {
     'pv-cat': el => { A.pv.cat = el.dataset.c; rerender(); },
     'pv-unimg': () => { A.pv.myImg = ''; rerender(); },
@@ -2955,6 +3016,202 @@ body.swiping #app > .hero-img,body.swiping #app > .d-head,body.swiping #app > .s
   const zoomTo = (z, cx, cy) => { const s0 = CR.base * CR.z; CR.z = Math.max(1, Math.min(5, z)); const s1 = CR.base * CR.z; CR.x = cx - (cx - CR.x) * s1 / s0; CR.y = cy - (cy - CR.y) * s1 / s0; const r = $('#cropZ'); if (r) r.value = CR.z; cropDraw(); };
   document.addEventListener('input', e => { if (CR && e.target.id === 'cropZ') zoomTo(+e.target.value, CR.box / 2, CR.box / 2); });
   document.addEventListener('wheel', e => { if (!CR || !e.target.closest('#cropBox')) return; e.preventDefault(); const b = $('#cropBox').getBoundingClientRect(); zoomTo(CR.z * (e.deltaY < 0 ? 1.08 : 0.93), e.clientX - b.left, e.clientY - b.top); }, { passive: false });
+})();
+</script>
+<style>
+/* ===== 온보딩 ===== */
+body.ob-open{overflow:hidden}
+.ob{position:fixed;inset:0;z-index:400;background:#fff;display:flex;flex-direction:column;max-width:600px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) var(--pad) calc(18px + env(safe-area-inset-bottom));animation:obIn .3s ease}
+.ob.out{animation:obOut .26s ease forwards}
+@keyframes obIn{from{opacity:0;transform:translateY(12px)}}
+@keyframes obOut{to{opacity:0;transform:translateY(12px)}}
+.ob-top{display:flex;align-items:center;gap:10px;height:44px;flex:none}
+.ob-top > span:first-child{flex:1}
+.ob-skip{margin-left:auto;font-size:14px;font-weight:700;color:var(--sub);padding:8px 4px}
+.ob-back{width:36px;height:36px;display:grid;place-items:center;color:var(--ink)}
+.ob-back svg{width:22px;height:22px}
+.ob-prog{flex:1;height:6px;border-radius:999px;background:var(--surface);overflow:hidden}
+.ob-prog i{display:block;height:100%;background:var(--grad);border-radius:999px;transition:width .3s ease}
+.ob-stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:0;overflow-y:auto}
+.ob-stage.in-r{animation:stR .32s ease}.ob-stage.in-l{animation:stL .32s ease}
+@keyframes stR{from{opacity:0;transform:translateX(40px)}}@keyframes stL{from{opacity:0;transform:translateX(-40px)}}
+.ob-stage h2{font-size:26px;font-weight:900;letter-spacing:-.9px;margin:28px 0 0}
+.ob-stage p{font-size:15px;color:var(--ink2);margin:8px 0 0}
+.ob-stage.skin{justify-content:flex-start;padding-top:22px}
+.ob-stage.skin h2{margin-top:6px}
+.ob-step{font-size:12px;font-weight:800;color:var(--pink);background:var(--pink-soft);padding:5px 10px;border-radius:999px}
+.ob-bot{flex:none;display:flex;flex-direction:column;align-items:center;gap:18px;padding-top:12px}
+.ob-dots{display:flex;gap:6px}
+.ob-dots i{width:7px;height:7px;border-radius:999px;background:var(--line2);transition:width .25s,background .25s}
+.ob-dots i.on{width:22px;background:var(--ink)}
+.ob-next{width:100%}
+
+/* 공통 셰이프 · 반짝이 */
+.sh{position:absolute;display:block;background:var(--c);-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+.spk{position:absolute;width:16px;height:16px;background:#FFC93C;-webkit-mask:var(--m-spark) center/contain no-repeat;mask:var(--m-spark) center/contain no-repeat;animation:twk 1.6s ease-in-out infinite}
+@keyframes twk{0%,100%{transform:scale(.4) rotate(0);opacity:.2}50%{transform:scale(1) rotate(45deg);opacity:1}}
+.art{position:relative;width:260px;height:240px;flex:none}
+.frill{-webkit-mask:conic-gradient(#000 0 0) content-box,radial-gradient(farthest-side,#000 97%,#0000) 0 0/14px 14px round border-box;mask:conic-gradient(#000 0 0) content-box,radial-gradient(farthest-side,#000 97%,#0000) 0 0/14px 14px round border-box}
+
+/* 1. 링크 하나로 담기 */
+.aa-tile,.hk-tile{position:absolute;left:50%;bottom:10px;width:150px;height:110px;margin-left:-75px;padding:7px;background:#FF4FA3;display:grid;place-items:center;
+  -webkit-mask:conic-gradient(#000 0 0) content-box,radial-gradient(farthest-side,#000 97%,#0000) 0 0/14px 14px round border-box;mask:conic-gradient(#000 0 0) content-box,radial-gradient(farthest-side,#000 97%,#0000) 0 0/14px 14px round border-box;z-index:2}
+.aa-tile b,.hk-tile b{font-family:'Shrikhand',Pretendard,sans-serif;font-weight:400;font-size:30px;color:#fff;text-shadow:2px 2px 0 #FF5A36;transform:rotate(-6deg)}
+.aa-link{position:absolute;left:50%;top:14px;margin-left:-82px;width:164px;height:44px;border-radius:999px;background:#fff;box-shadow:0 10px 26px -10px rgba(23,24,43,.35);display:flex;align-items:center;gap:8px;padding:0 14px;z-index:3;animation:aaLink 4.6s ease-in-out infinite}
+.aa-ic{width:20px;height:20px;color:var(--pink);flex:none}.aa-ic svg{width:20px;height:20px}
+.aa-url{display:flex;flex-direction:column;gap:5px;flex:1}.aa-url b{height:6px;border-radius:9px;background:var(--line2)}.aa-url b+b{width:60%}
+@keyframes aaLink{0%{transform:translate(-120px,0) rotate(-8deg);opacity:0}12%{transform:translate(0,0) rotate(-3deg);opacity:1}30%{transform:translate(0,0) rotate(-3deg);opacity:1}44%{transform:translate(0,92px) scale(.4);opacity:0}100%{transform:translate(0,92px) scale(.4);opacity:0}}
+.aa-p{width:52px;height:52px;left:50%;bottom:70px;opacity:0;z-index:1}
+.aa-p.p1{margin-left:-80px;animation:pop1 4.6s cubic-bezier(.3,1.6,.5,1) infinite}
+.aa-p.p2{margin-left:-26px;animation:pop2 4.6s cubic-bezier(.3,1.6,.5,1) infinite}
+.aa-p.p3{margin-left:28px;animation:pop3 4.6s cubic-bezier(.3,1.6,.5,1) infinite}
+@keyframes pop1{0%,42%{transform:translateY(40px) scale(.3);opacity:0}52%,95%{transform:translateY(-34px) rotate(-14deg) scale(1);opacity:1}100%{transform:translateY(-34px) rotate(-14deg);opacity:0}}
+@keyframes pop2{0%,46%{transform:translateY(40px) scale(.3);opacity:0}56%,95%{transform:translateY(-62px) rotate(6deg) scale(1);opacity:1}100%{transform:translateY(-62px);opacity:0}}
+@keyframes pop3{0%,50%{transform:translateY(40px) scale(.3);opacity:0}60%,95%{transform:translateY(-30px) rotate(16deg) scale(1);opacity:1}100%{transform:translateY(-30px);opacity:0}}
+.art-add .s1{left:30px;top:80px}.art-add .s2{right:26px;top:66px;animation-delay:.5s;width:12px;height:12px}.art-add .s3{right:52px;bottom:26px;animation-delay:1s;z-index:3;background:#fff}
+
+/* 2. 매장에서 바로 기록 */
+.at-hand{position:absolute;left:30px;right:30px;top:16px;height:120px;border-radius:60px 60px 40px 40px;background:#F3D2BC;overflow:hidden;box-shadow:inset 0 -10px 0 rgba(0,0,0,.04)}
+.at-hand .st{position:absolute;left:30px;height:18px;border-radius:999px;transform-origin:left center;transform:scaleX(0);animation:stroke 4.6s ease infinite}
+.at-hand .st1{top:28px;width:130px;background:#C94F6D}
+.at-hand .st2{top:56px;width:110px;background:#E07A5F;animation-delay:.35s}
+.at-hand .st3{top:84px;width:140px;background:#A8556B;animation-delay:.7s}
+@keyframes stroke{0%,4%{transform:scaleX(0)}20%,95%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1);opacity:0}}
+.at-faces{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;gap:12px}
+.at-faces .f{width:62px;height:62px;border-radius:16px;background:var(--surface);display:grid;place-items:center;color:#B7B8C6}
+.at-faces .f svg{width:34px;height:34px}
+.at-faces .f3{animation:faceOn 4.6s ease infinite}
+@keyframes faceOn{0%,32%{background:var(--surface);color:#B7B8C6;transform:scale(1)}38%{transform:scale(1.14)}44%,95%{background:var(--blue-soft);color:var(--blue);transform:scale(1)}100%{background:var(--surface);color:#B7B8C6}}
+.art-test .s1{right:14px;top:6px}.art-test .s2{left:16px;bottom:86px;animation-delay:.7s;width:12px;height:12px}
+
+/* 3. 살 것만 쏙 */
+.ap-row{position:absolute;left:20px;right:20px;height:52px;border-radius:16px;background:#fff;box-shadow:0 8px 22px -12px rgba(23,24,43,.3);border:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:0 12px;opacity:0}
+.ap-row .n{width:24px;height:24px;border-radius:8px;background:var(--surface);font-style:normal;font-weight:900;font-size:13px;display:grid;place-items:center}
+.ap-row .th{width:32px;height:32px;border-radius:10px;background:var(--c);opacity:.85}
+.ap-row .ln{flex:1;height:8px;border-radius:9px;background:var(--line2)}
+.ap-row.r1{top:30px;animation:row 4.6s ease infinite}.ap-row.r1 .n{background:var(--orange);color:#fff}
+.ap-row.r2{top:92px;animation:row 4.6s ease .2s infinite}
+.ap-row.r3{top:154px;animation:row 4.6s ease .4s infinite}
+@keyframes row{0%{opacity:0;transform:translateY(16px)}10%,95%{opacity:1;transform:none}100%{opacity:0}}
+.ap-best{position:absolute;right:6px;top:-4px;font-family:'Shrikhand',Pretendard,sans-serif;font-weight:400;font-size:34px;color:#FF4FA3;text-shadow:2px 2px 0 #FFC93C;transform:rotate(-10deg) scale(0);animation:best 4.6s cubic-bezier(.3,1.7,.5,1) infinite}
+@keyframes best{0%,20%{transform:rotate(-10deg) scale(0)}30%,95%{transform:rotate(-10deg) scale(1);opacity:1}100%{transform:rotate(-10deg) scale(1);opacity:0}}
+.ap-burst{position:absolute;left:4px;top:14px;width:40px;height:40px;background:#FF5A36;color:#fff;font-style:normal;font-family:'Shrikhand',Pretendard,sans-serif;font-size:19px;display:grid;place-items:center;padding-top:3px;clip-path:polygon(50% 0%,61% 12%,75% 7%,79% 21%,93% 25%,88% 39%,100% 50%,88% 61%,93% 75%,79% 79%,75% 93%,61% 88%,50% 100%,39% 88%,25% 93%,21% 79%,7% 75%,12% 61%,0% 50%,12% 39%,7% 25%,21% 21%,25% 7%,39% 12%);transform:scale(0) rotate(-20deg);animation:burst 4.6s cubic-bezier(.3,1.7,.5,1) infinite;z-index:2}
+@keyframes burst{0%,24%{transform:scale(0) rotate(-20deg)}34%,95%{transform:scale(1) rotate(-12deg);opacity:1}100%{opacity:0}}
+.art-pick .s1{right:40px;bottom:30px}.art-pick .s2{left:50%;top:6px;animation-delay:.6s;width:12px;height:12px}
+
+/* 피부: 호수 */
+.ob-shade{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 12px;width:100%;max-width:340px;margin-top:28px}
+.sd-o{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:14px;font-weight:800;color:var(--ink2)}
+.sd-o i{width:76px;height:76px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06);transition:transform .2s,box-shadow .2s;position:relative}
+.sd-o.on i{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--orange);transform:scale(1.04)}
+.sd-o.on i:after{content:"";position:absolute;right:-2px;bottom:-2px;width:24px;height:24px;border-radius:50%;background:var(--orange) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4L18 8'/%3E%3C/svg%3E") center/16px no-repeat}
+.sd-o.on{color:var(--ink)}
+.sd-scale{display:flex;align-items:center;gap:8px;width:100%;max-width:300px;margin-top:20px;font-size:11px;color:var(--sub);font-weight:700}
+.sd-scale i{flex:1;height:6px;border-radius:999px;background:linear-gradient(90deg,#F7E3D6,#DDB291,#AF7F5B)}
+.ob-unk{margin-top:18px;height:40px;padding:0 18px;border-radius:999px;background:var(--surface);font-size:14px;font-weight:700;color:var(--ink2)}
+.ob-unk.on{background:var(--ink);color:#fff}
+/* 피부: 톤 */
+.ob-tone{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:360px;margin-top:24px}
+.tn-o,.tp-o{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 10px 12px;border-radius:16px;background:var(--surface2);border:2px solid transparent;transition:border-color .2s,background .2s}
+.tn-o.on,.tp-o.on{border-color:var(--orange);background:#FFF6F2}
+.tn-o b,.tp-o b{font-size:15px;font-weight:800;margin-top:4px}
+.tn-o small,.tp-o small{font-size:11.5px;color:var(--sub);font-weight:600}
+.tn-art{position:relative;width:96px;height:58px;border-radius:14px;background:#F3D2BC;overflow:hidden;display:block}
+.tn-art .vein{position:absolute;inset:4px 0 0 0;width:100%;height:100%}
+.tn-art .vein path{fill:none;stroke-width:2.6;stroke-linecap:round;opacity:.85}
+.tn-art .ring{position:absolute;right:6px;top:6px;width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 4px var(--rc),0 1px 2px rgba(0,0,0,.15)}
+.ring.silver{--rc:#C9CDD6;background:radial-gradient(circle at 30% 30%,#fff,transparent 60%)}
+.ring.gold{--rc:#E2B24A;background:radial-gradient(circle at 30% 30%,#FFF6D6,transparent 60%)}
+.ring.half{--rc:#C9CDD6;background:linear-gradient(90deg,transparent 50%,#E2B24A 50%);-webkit-mask:radial-gradient(circle,transparent 4.5px,#000 5px);mask:radial-gradient(circle,transparent 4.5px,#000 5px)}
+.tn-art.q{display:grid;place-items:center;background:var(--surface)}
+.tn-art.q b{font-family:'Shrikhand',Pretendard,sans-serif;font-weight:400;font-size:28px;color:var(--sub)}
+/* 피부: 타입 */
+.ob-type{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;max-width:360px;margin-top:24px}
+.tp-o svg{width:52px;height:52px}
+
+/* ===== 홈 빈 화면 ===== */
+.hook{display:flex;flex-direction:column;align-items:center;text-align:center;padding:36px var(--pad) 10px}
+.hook-art{position:relative;width:240px;height:220px}
+.hook h2{font-size:24px;font-weight:900;letter-spacing:-.8px;margin-top:18px}
+.hook p{font-size:15px;color:var(--ink2);margin:6px 0 22px}
+.hook .btn{width:100%;max-width:340px}
+.hook-links{display:flex;align-items:center;gap:6px;margin-top:12px}
+.hook-links .link{font-size:13px;color:var(--sub);padding:6px 2px;min-height:0}
+.hook-links i{color:var(--line2);font-style:normal}
+.hk-tile{bottom:6px;width:160px;height:118px;margin-left:-80px}
+.hk-p{width:50px;height:50px;left:50%;top:0;opacity:0;z-index:1}
+.hk-p.p1{margin-left:-70px;animation:fall 4s ease-in infinite}
+.hk-p.p2{margin-left:-20px;animation:fall 4s ease-in 1s infinite}
+.hk-p.p3{margin-left:24px;animation:fall 4s ease-in 2s infinite}
+.hk-p.p4{margin-left:-46px;animation:fall 4s ease-in 3s infinite;width:40px;height:40px}
+@keyframes fall{0%{transform:translateY(-10px) rotate(-20deg);opacity:0}10%{opacity:1}55%{transform:translateY(118px) rotate(14deg);opacity:1}62%,100%{transform:translateY(130px) scale(.5);opacity:0}}
+.hook-art .s1{left:18px;top:60px}.hook-art .s2{right:20px;top:40px;animation-delay:.6s}.hook-art .s3{right:48px;bottom:30px;background:#fff;z-index:3;animation-delay:1.1s;width:12px;height:12px}
+.hk-tile{animation:squish 1s ease-in-out infinite}
+@keyframes squish{0%,100%{transform:scale(1)}50%{transform:scale(1.03,.97)}}
+@media (prefers-reduced-motion:reduce){.ob *,.hook *{animation-duration:.01s!important;animation-iteration-count:1!important}}
+.my-h{display:flex;align-items:center;justify-content:space-between}
+
+</style>
+<script>(() => {
+  let OB = null;
+  const root = () => { let el = $('#ob'); if (!el) { el = document.createElement('div'); el.id = 'ob'; el.className = 'ob'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.appendChild(el); } return el; };
+  function draw(dir = 0) {
+    const el = root(); if (!OB) return;
+    if (OB.phase === 'intro') {
+      const n = OB_INTRO.length, s = OB_INTRO[OB.i], last = OB.i === n - 1;
+      el.innerHTML = `<div class="ob-top"><span></span><button class="ob-skip" data-ob="skip">건너뛰기</button></div>
+        <div class="ob-stage ${dir > 0 ? 'in-r' : dir < 0 ? 'in-l' : ''}" data-i="${OB.i}">${OB_ART[OB.i]()}<h2>${s.t}</h2><p>${s.s}</p></div>
+        <div class="ob-bot"><div class="ob-dots">${OB_INTRO.map((_, k) => `<i class="${k === OB.i ? 'on' : ''}"></i>`).join('')}</div>
+          <button class="btn rose ob-next" data-ob="next">${last ? '시작하기' : '다음'}</button></div>`;
+    } else {
+      const n = OB_SKIN.length, s = OB_SKIN[OB.i], v = OB.sel[s.k] || '', last = OB.i === n - 1;
+      el.innerHTML = `<div class="ob-top"><button class="ob-back" data-ob="back" aria-label="이전">${I.back}</button><span class="ob-prog"><i style="width:${(OB.i + 1) / n * 100}%"></i></span><button class="ob-skip" data-ob="skip">나중에</button></div>
+        <div class="ob-stage skin ${dir > 0 ? 'in-r' : dir < 0 ? 'in-l' : ''}"><span class="ob-step">내 피부 ${OB.i + 1}/${n}</span><h2>${s.t}</h2><p>${s.s}</p>${obSkinBody(s.k, v)}</div>
+        <div class="ob-bot"><button class="btn rose ob-next" data-ob="next">${last ? (v || Object.values(OB.sel).some(Boolean) ? '완료' : '건너뛰고 시작') : v ? '다음' : '건너뛰기'}</button></div>`;
+    }
+  }
+  function close(toast_) {
+    const el = $('#ob'); try { localStorage.setItem(OB_KEY, '1'); } catch (e) { }
+    if (el) { el.classList.add('out'); setTimeout(() => el.remove(), 260); }
+    document.body.classList.remove('ob-open'); OB = null; if (toast_) toast(toast_); rerender();
+  }
+  function finishSkin(skip) {
+    if (!skip || Object.values(OB.sel).some(Boolean)) { profile = { ...(profile || {}), ...Object.fromEntries(Object.entries(OB.sel).filter(([, v]) => v)), done: true }; save(K.pro, profile); }
+    else if (!profile) { profile = { done: true, skipped: true }; save(K.pro, profile); }
+    close(skip && !Object.values(OB.sel).some(Boolean) ? '피부 정보는 마이에서 언제든 넣을 수 있어요' : '준비 끝! 첫 제품을 담아 볼까요?');
+  }
+  window.startOB = (phase = 'intro') => {
+    OB = { phase, i: 0, sel: { ...(profile && !profile.skipped ? Object.fromEntries(SKIN.map(g => [g.k, profile[g.k] || ''])) : {}) } };
+    document.body.classList.add('ob-open'); closeSheet && $('#sheet').classList.contains('show') && closeSheet(); draw();
+  };
+  const go_ = d => {
+    const n = OB.phase === 'intro' ? OB_INTRO.length : OB_SKIN.length;
+    if (d > 0 && OB.i >= n - 1) { if (OB.phase === 'intro') { OB.phase = 'skin'; OB.i = 0; return draw(1); } return finishSkin(false); }
+    if (d < 0 && OB.i <= 0) { if (OB.phase === 'skin' && !OB.only) { OB.phase = 'intro'; OB.i = OB_INTRO.length - 1; return draw(-1); } return; }
+    OB.i += d; draw(d);
+  };
+  document.addEventListener('click', e => {
+    const b = e.target.closest('#ob [data-ob]'); if (!b || !OB) return; e.preventDefault(); e.stopPropagation();
+    const a = b.dataset.ob;
+    if (a === 'next') go_(1);
+    else if (a === 'back') go_(-1);
+    else if (a === 'skip') { if (OB.phase === 'intro') { OB.phase = 'skin'; OB.i = 0; draw(1); } else finishSkin(true); }
+    else if (a === 'pick') {
+      const k = b.dataset.k, v = b.dataset.v; OB.sel[k] = OB.sel[k] === v ? '' : v; draw(0);
+      if (OB.sel[k] && OB.i < OB_SKIN.length - 1) setTimeout(() => { if (OB && OB.phase === 'skin' && OB_SKIN[OB.i].k === k) go_(1); }, 380);
+    }
+  }, true);
+  /* 소개 화면 좌우 넘기기 */
+  let tx = null;
+  document.addEventListener('touchstart', e => { if (OB && e.target.closest('#ob .ob-stage')) tx = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }, { passive: true });
+  document.addEventListener('touchend', e => { if (!tx || !OB) return; const t = e.changedTouches[0], dx = t.clientX - tx.x, dy = t.clientY - tx.y; tx = null; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) go_(dx < 0 ? 1 : -1); });
+  document.addEventListener('keydown', e => { if (!OB) return; if (e.key === 'ArrowRight') go_(1); else if (e.key === 'ArrowLeft') go_(-1); else if (e.key === 'Escape') { if (OB.phase === 'intro') { OB.phase = 'skin'; OB.i = 0; draw(1); } else finishSkin(true); } });
+  Object.assign(ACT, {
+    'ob-replay': () => window.startOB('intro'),
+    'ob-skin-again': () => { window.startOB('skin'); OB.only = true; draw(); }
+  });
+  /* 처음 온 사람: 소개 → 피부 정보 */
+  if (!profile && !obSeen()) window.startOB('intro');
 })();
 </script>
 </body>
