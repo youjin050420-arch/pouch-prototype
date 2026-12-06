@@ -1501,7 +1501,7 @@ function previewHtml() {
   const shotBox = `<div class="pv-shot"><span class="pv-shot-art"><img src="${esc(fb)}" alt=""></span>
       <b>제품 사진을 넣어 주세요</b>
       <p>${v.shop ? `${esc(josa(v.shop, '은', '는'))} 사진을 불러올 수 없어요.<br>고객님이 사진을 넣거나 촬영해 주세요.` : '쇼핑앱 상품 화면을 캡처해서 넣거나<br>직접 촬영해 주세요.'}</p>
-      <div class="pv-shot-btns"><label class="btn rose sm">${I.paste ? '' : ''}스크린샷 · 앨범<input type="file" accept="image/*" data-ch="pvimg" hidden></label><label class="btn line sm">${I.camera}카메라<input type="file" accept="image/*" capture="environment" data-ch="pvimg" hidden></label></div>
+      <div class="pv-shot-btns"><label class="btn rose sm">${I.camera}사진 찍기<input type="file" accept="image/*" capture="environment" data-ch="pvimg" hidden></label><label class="btn line sm">앨범 · 스크린샷<input type="file" accept="image/*" data-ch="pvimg" hidden></label></div>
       ${off ? `<button class="pv-off" data-act="pv-official">${I.search}<span><b>${esc(off.brand)} 공식몰에서 사진 찾기</b><small>${esc(off.dom)}</small></span></button>` : ''}</div>`;
   const tr = v.name.trim() ? trashFor(v.brand, v.name) : [];
   return `${topbar('제품 담기')}
@@ -1808,7 +1808,9 @@ VIEWS.add = arg => {
   let body = '';
   if (A.tab === 'link') body = `
     <div class="paste"><span style="width:20px;color:var(--rose);flex:none">${I.link}</span><input id="linkIn" data-in="url" value="${esc(A.url)}" placeholder="상품 링크나 공유 문구를 붙여넣어 주세요" inputmode="url" autocomplete="off"><button class="btn soft sm" data-act="paste">${'<span style="width:16px">' + I.paste + '</span>'}붙여넣기</button></div>
-    <p class="add-note">쇼핑앱에서 <b>공유</b>를 누르고 나오는 문구를 통째로 붙여넣으면 제품명과 종류를 채워 드려요. 사진은 공식몰에서 찾거나, 상품 화면 캡처 · 직접 찍은 사진으로 넣을 수 있어요.</p>
+    <p class="add-note">쇼핑앱에서 <b>공유</b>를 누르고 나오는 문구를 통째로 붙여넣으면 제품명과 종류를 채워 드려요.</p>
+    <div class="snap-or"><i></i><span>링크가 없다면</span><i></i></div>
+    <label class="snap-add">${I.camera}<span><b>사진 찍어서 담기</b><small>매장에서 제품을 바로 찍어 담아요</small></span><input type="file" accept="image/*" capture="environment" data-ch="snapadd" hidden></label>
 
     <div style="margin-top:14px">${errBox(A.err)}</div>`;
   if (A.tab === 'search') body = `
@@ -1822,7 +1824,7 @@ VIEWS.add = arg => {
     <div style="margin-top:14px">${A.msg ? `<div class="msg">${esc(A.msg)}</div>` : ''}${errBox(A.err)}</div>`;
   return `${topbar('제품 담기')}
     <div class="add-hero"><h2>어떤 제품을 담을까요?</h2><p>쇼핑앱에서 <b>공유 → 링크 복사</b> 후 붙여넣으면 대표 사진과 제품명을 불러와요.</p></div>
-    <div class="wrap" style="margin-top:18px"><div class="seg">${tabs.map(([k, t]) => `<button class="${A.tab === k ? 'on' : ''}" data-act="add-tab" data-t="${k}">${t}</button>`).join('')}</div>
+    <div class="wrap" style="margin-top:18px"><div class="seg">${tabs.map(([k, t]) => k === 'bar' ? `<button class="soon" data-act="bar-soon" aria-disabled="true">${t}<small class="soon-b">준비 중</small></button>` : `<button class="${A.tab === k ? 'on' : ''}" data-act="add-tab" data-t="${k}">${t}</button>`).join('')}</div>
       <div style="margin-top:16px">${body}</div></div>
     ${A.tab === 'link' ? `<div class="cta"><div class="cta-in"><button class="btn rose" data-act="load-link" ${A.url.trim() ? '' : 'disabled'}>불러오기</button></div></div>` : ''}`;
 };
@@ -2896,7 +2898,7 @@ body.swiping #app > .hero-img,body.swiping #app > .d-head,body.swiping #app > .s
 .pv-f{display:flex;flex-direction:column;gap:14px;margin-top:18px}
 .pv-f label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:800;color:var(--ink);min-width:0}
 .pv-f label small,.pv-l small{font-weight:600;color:var(--sub);margin-left:4px;font-size:12px}
-.pv-f .pv-2{display:grid;grid-template-columns:1.4fr 1fr;gap:10px}
+.pv-f .pv-2{display:flex;flex-direction:column;gap:14px}
 .pv-f .pv-2 .input{min-width:0;width:100%}
 .pv-l{display:block;font-size:13px;font-weight:800;margin-bottom:8px}
 .add-note{font-size:12px;color:var(--sub);line-height:1.55;margin:10px 0 0}
@@ -2944,6 +2946,17 @@ body.swiping #app > .hero-img,body.swiping #app > .d-head,body.swiping #app > .s
 .go-l.off{background:var(--blue-soft);color:var(--blue)}
 .go-l.off span,.go-l.off small{color:var(--blue)}
 
+/* 바코드 준비 중 · 사진 찍어서 담기 */
+.seg button.soon{color:#B4B5C2;cursor:default;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+.soon-b{font-size:10px;font-weight:800;color:var(--sub);background:#fff;border:1px solid var(--line2);border-radius:999px;padding:1px 6px;line-height:1.5}
+.snap-or{display:flex;align-items:center;gap:10px;margin:22px 0 12px;font-size:12px;color:var(--sub);font-weight:700}
+.snap-or i{flex:1;height:1px;background:var(--line)}
+.snap-add{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;border:1.5px solid var(--line2);background:#fff;cursor:pointer}
+.snap-add > svg{width:26px;height:26px;color:var(--orange);flex:none}
+.snap-add span{display:flex;flex-direction:column;gap:2px;text-align:left}
+.snap-add b{font-size:15px;font-weight:800}
+.snap-add small{font-size:12px;color:var(--sub)}
+
 </style>
 <script>(() => {
   document.addEventListener('input', e => {
@@ -2971,6 +2984,7 @@ body.swiping #app > .hero-img,body.swiping #app > .d-head,body.swiping #app > .s
     A.step = 'preview'; rerender(); scrollTo(0, 0); setTimeout(() => { const i = $('[data-in="pv"][data-k="brand"]'); i && i.focus(); }, 60);
   };
   Object.assign(ACT, {
+    'bar-soon': () => toast('바코드로 담기는 곧 지원할 예정이에요'),
     'pv-cat': el => { A.pv.cat = el.dataset.c; rerender(); },
     'pv-unimg': () => { A.pv.myImg = ''; rerender(); },
     'pv-official': async () => {
@@ -2999,6 +3013,11 @@ body.swiping #app > .hero-img,body.swiping #app > .d-head,body.swiping #app > .s
     }
   });
   document.addEventListener('change', e => {
+    const el0 = e.target; if (el0.dataset && el0.dataset.ch === 'snapadd') {
+      e.stopImmediatePropagation(); const f0 = el0.files && el0.files[0]; el0.value = ''; if (!f0 || !A) return;
+      const v0 = { url: '', shop: '', img: '', got: false, brand: '', name: '', shade: '', price: '', cat: '기타', myImg: '', manual: true };
+      return openCrop(f0, d => { if (!A) return; A.err = null; A.pv = v0; v0.myImg = d; A.step = 'preview'; rerender(); scrollTo(0, 0); setTimeout(() => { const i = $('[data-in="pv"][data-k="brand"]'); i && i.focus(); }, 80); });
+    }
     const el = e.target; if (!el.dataset) return; const k = el.dataset.ch; if (k !== 'pvimg' && k !== 'myimg') return;
     e.stopImmediatePropagation(); const f = el.files && el.files[0]; el.value = ''; if (!f) return;
     const id = el.dataset.id, v = A && A.pv;
