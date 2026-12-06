@@ -1809,8 +1809,6 @@ VIEWS.add = arg => {
   if (A.tab === 'link') body = `
     <div class="paste"><span style="width:20px;color:var(--rose);flex:none">${I.link}</span><input id="linkIn" data-in="url" value="${esc(A.url)}" placeholder="상품 링크나 공유 문구를 붙여넣어 주세요" inputmode="url" autocomplete="off"><button class="btn soft sm" data-act="paste">${'<span style="width:16px">' + I.paste + '</span>'}붙여넣기</button></div>
     <p class="add-note">쇼핑앱에서 <b>공유</b>를 누르고 나오는 문구를 통째로 붙여넣으면 제품명과 종류를 채워 드려요.</p>
-    <div class="snap-or"><i></i><span>링크가 없다면</span><i></i></div>
-    <label class="snap-add">${I.camera}<span><b>사진 찍어서 담기</b><small>매장에서 제품을 바로 찍어 담아요</small></span><input type="file" accept="image/*" capture="environment" data-ch="snapadd" hidden></label>
 
     <div style="margin-top:14px">${errBox(A.err)}</div>`;
   if (A.tab === 'search') body = `
