@@ -1447,6 +1447,10 @@ function brandAt(s) {
 }
 function parseShare(text) {
   let s = String(text || '').replace(/https?:\/\/\S+/g, ' ');
+  // 쇼핑앱 홍보 문장을 부분 삭제하기 전에 통째로 제거해요.
+  s = s.replace(/올리브영에서\s*(?:다양한\s*)?(?:뷰티\s*)?(?:제품|상품)(?:을|를)\s*만나\s*보세요[.!~！]*/gi, ' ')
+    .replace(/\[([^\]]+)\]/g,(all,t)=>PROMO_B.test(t)?' ':all)
+    .replace(/\(\s*\+?[^()]*?(?:증정|사은품)[^()]*\)/g,' ');
   const pm = s.match(/([\d,]{4,9})\s*원/), priceIn = pm ? +pm[1].replace(/,/g, '') : null;
   s = s.replace(/(정가|판매가|할인가|최저가)?\s*[\d,]{4,9}\s*원/g, ' ').replace(/\d{1,2}\s*%/g, ' ');
   s = s.replace(/\[(올리브영|쿠팡|무신사(?:\s*뷰티)?|컬리|오늘드림|네이버[^\]]*|광고|AD)\]/gi, ' ')
@@ -1459,10 +1463,12 @@ function parseShare(text) {
   let name = parts[0] || '', shade = parts.slice(1).find(p => /^#?\s?[a-z]{0,3}\d{1,3}\b/i.test(p) || /컬러|색상/.test(p)) || '';
   if (!shade) { const m = name.match(/\s(#\s?[a-z]{0,3}\d{1,3}[^#]*|[a-z]{0,2}\d{2,3}\s[가-힣a-z][^()]*)$/i); if (m && name.length - m[1].length > 4) { shade = m[1]; name = name.slice(0, -m[0].length); } }
   shade = shade.replace(/^#\s?/, '').replace(/^(컬러|색상)\s*[:：]?\s*/, '').trim();
-  let brand = (name.match(/^\[([^\]]+)\]/) || [])[1] || '';
-  name = name.replace(/^\[[^\]]+\]\s*/, '');
-  if (!brand) { const b = brandAt(name); if (b) { brand = b.name; name = name.slice(b.len).trim(); } }
-  name = cleanName(name, brand) || name;
+  let lead = (name.match(/^\[([^\]]+)\]/)||[])[1] || '', body = lead ? name.slice(lead.length+2).trim() : name;
+  const known = brandAt(body), tagged = lead && BRANDS.find(b=>b.toLowerCase()===lead.toLowerCase());
+  let brand = tagged || (known && known.name) || '';
+  name = (known && known.name===brand ? body.slice(known.len).trim() : body);
+  if(lead && !tagged && !PROMO_B.test(lead)) name = lead+' '+name;
+  name = cleanName(name,brand) || name;
   return { brand, name, shade, cat: guessCat(s), price: priceIn };
 }
 
@@ -1473,7 +1479,7 @@ const officialOf = brand => { const b = String(brand || '').trim().toLowerCase()
 async function officialSearch(brand, name) {
   const o = officialOf(brand); if (!o) return null;
   const words = String(name || '').replace(/[\[\]()#]/g, ' ').split(/\s+/).filter(Boolean);
-  for (const q of [words.join(' '), words.slice(0, Math.max(2, words.length - 1)).join(' '), words.slice(0, 2).join(' ')]) {
+  for (const q of new Set([words.join(' '), words.slice(0, 2).join(' ')])) {
     if (!q) continue;
     const url = `https://${o.dom}/product/search.html?keyword=${encodeURIComponent(q)}`;
     const h = await reader(url, { html: true, noRetry: true, ms: 25000 });
@@ -1493,6 +1499,14 @@ async function officialSearch(brand, name) {
   return { o, q: name, list: [], searchUrl: `https://${o.dom}/product/search.html?keyword=${encodeURIComponent(name || '')}` };
 }
 
+const STORE_PICKS = [{"brand":"클리오","name":"크리스탈 글램 틴트","url":"https://clubclio.co.kr/shop/goodsView/0000004462","img":"https://clubclio.co.kr/data/mall_data/images/product/00/00/00/44/62/m.gif"},{"brand":"클리오","name":"[NEW/풍년다방] 프로 아이 팔레트 에어 [증정] 섀도우 브러쉬","url":"https://clubclio.co.kr/shop/goodsView/0000004563","img":"https://clubclio.co.kr/data/mall_data/images/product/00/00/00/45/63/m.gif?v=1795570966"},{"brand":"클리오","name":"[2EA/풍년다방] 크리스탈 글램틴트 [증정] 글램틴트 미니","url":"https://clubclio.co.kr/shop/goodsView/0000006141","img":"https://clubclio.co.kr/data/mall_data/images/product/00/00/00/61/41/m.gif?v=1794964566"},{"brand":"클리오","name":"[밀착커버] 킬커버 파운웨어 쿠션 기획세트 [본품+리필]","url":"https://clubclio.co.kr/shop/goodsView/0000006670","img":"https://clubclio.co.kr/data/mall_data/images/product/00/00/00/66/70/m.gif?v=1795743145"},{"brand":"페리페라","name":"[2EA/NEW컬러] 잉크 글래스팅 립글로스","url":"https://clubclio.co.kr/shop/goodsView/0000005048","img":"https://clubclio.co.kr/data/mall_data/images/product/00/00/00/50/48/m.gif?v=1794183091"},{"brand":"페리페라","name":"[NEW컬러/키링틴트] 무드 글로이 틴트키","url":"https://clubclio.co.kr/shop/goodsView/0000007288","img":"https://clubclio.co.kr/data/mall_data/images/product/00/00/00/72/88/m.gif?v=1794181983"},{"brand":"페리페라","name":"[NEW/CU콜라보] 잉크 포켓 섀도우 팔레트","url":"https://clubclio.co.kr/shop/goodsView/0000005408","img":"https://clubclio.co.kr/data/mall_data/images/product/00/00/00/54/08/m.gif?v=1793946358"}];
+const foldProduct = s => String(s||'').toLowerCase().replace(/\s+/g,'');
+const matchesInStore = v => STORE_PICKS.filter(x=>x.brand===v.brand.trim() && foldProduct(x.name).includes(foldProduct(v.name))).slice(0,5);
+function storeTools(v){
+ const off=officialOf(v.brand), home=OFFICIAL_HOME[v.brand.trim()], picks=matchesInStore(v);
+ if(!off&&!home&&!picks.length)return v.brand.trim() && BRANDS.includes(v.brand.trim()) ? '<small>이 브랜드는 공식몰 검색을 아직 지원하지 않아요.</small>' : '';
+ return (picks.length?'<small>'+esc(v.brand)+' 공식몰 제품 후보</small>'+picks.map(x=>'<button type="button" class="store-pick" data-act="choose-store" data-i="'+STORE_PICKS.indexOf(x)+'">'+esc(x.name)+'</button>').join(''):'')+(off?'<button type="button" class="link" data-act="store-query">'+esc(off.brand)+' 공식몰에서 제품 검색</button>':home?'<a class="link" href="'+esc(home)+'" target="_blank" rel="noopener">'+esc(v.brand)+' 공식몰 열기</a>':'');
+}
 function previewHtml() {
   const v = A.pv, fb = productArt({ cat: v.cat }), off = officialOf(v.brand), has = v.myImg || v.img;
   const note = v.myImg ? '직접 넣은 사진이에요. 이 기기에만 저장돼요.'
@@ -1511,8 +1525,10 @@ function previewHtml() {
         <p class="pv-src">${note} ${v.imgUrl || v.url ? `<a href="${esc(v.imgUrl || v.url)}" target="_blank" rel="noopener">원본 열기</a>` : ''}${v.myImg || !off ? '' : ` · <button class="link pv-link" data-act="pv-official">공식몰 사진으로</button>`}${v.myImg ? ` · <button class="link pv-link" data-act="pv-unimg">사진 빼기</button>` : ''}</p>` : shotBox}
       ${v.fromShare ? '<p class="pv-from">공유 문구에서 제품명을 채웠어요. 맞는지 확인해 주세요.</p>' : ''}
       <div class="pv-f">
-        <label><span class="pv-k">브랜드</span><input class="input" data-in="pv" data-k="brand" value="${esc(v.brand)}" placeholder="예) 롬앤" autocomplete="off"></label>
+        <label><span class="pv-k">브랜드</span><input class="input" data-in="pv" data-k="brand" list="known-pouch-brands" value="${esc(v.brand)}" placeholder="예) 롬앤" autocomplete="off"></label>
+        <datalist id="known-pouch-brands">${BRANDS.map(b=>`<option value="${esc(b)}"></option>`).join('')}</datalist>
         <label><span class="pv-k">제품명</span><input class="input" data-in="pv" data-k="name" value="${esc(v.name)}" placeholder="예) 쥬시 래스팅 틴트" autocomplete="off"></label>
+        <div id="storeTools">${storeTools(v)}</div>
         <div class="pv-2"><label><span class="pv-k">컬러 <small>선택</small></span><input class="input" data-in="pv" data-k="shade" value="${esc(v.shade)}" placeholder="예) 25 베어 그레이프" autocomplete="off"></label>
           <label><span class="pv-k">가격 <small>선택</small></span><input class="input" data-in="pv" data-k="price" value="${esc(v.price)}" placeholder="예) 13000" inputmode="numeric" autocomplete="off"></label></div>
         <div><span class="pv-l">종류 <small>제품명으로 골라 뒀어요</small></span><div class="wrapchips">${CATS.map(c => `<button class="chip sm${v.cat === c ? ' on' : ''}" data-act="pv-cat" data-c="${esc(c)}">${esc(CAT_SHORT[c] || c)}</button>`).join('')}</div></div>
@@ -2954,12 +2970,15 @@ body.swiping #app > .hero-img,body.swiping #app > .d-head,body.swiping #app > .s
 .snap-add span{display:flex;flex-direction:column;gap:2px;text-align:left}
 .snap-add b{font-size:15px;font-weight:800}
 .snap-add small{font-size:12px;color:var(--sub)}
+#storeTools{display:grid;justify-items:start;gap:5px}#storeTools:empty{display:none}#storeTools small{color:var(--sub);font-size:12px}.store-pick{border:1px solid var(--line2);border-radius:10px;padding:8px 12px;background:#fff;text-align:left}
+@media (max-width:800px),(pointer:coarse){body input:not([type]),body input:is([type=text],[type=search],[type=url],[type=number],[type=email],[type=tel]),body textarea,body select{font-size:max(16px,1rem)!important}}
 
 </style>
 <script>(() => {
   document.addEventListener('input', e => {
     const el = e.target; if (!el.dataset || el.dataset.in !== 'pv' || !A || !A.pv) return;
-    A.pv[el.dataset.k] = el.value; const b = $('[data-act="pv-save"]'); if (b) b.disabled = !A.pv.name.trim();
+    A.pv[el.dataset.k] = el.value;
+    if (['brand','name'].includes(el.dataset.k)){const tools=document.getElementById('storeTools'); if(tools)tools.innerHTML=storeTools(A.pv); if(A.pv.imgFrom?.endsWith(' 공식몰')){A.pv.img=A.pv.imgUrl=A.pv.imgFrom=''; const pic=document.querySelector('.pv-img img');if(pic)pic.src=pic.dataset.fb;const src=document.querySelector('.pv-src');if(src)src.textContent='제품 정보가 바뀌어 공식몰 사진을 해제했어요.';} } const b = $('[data-act="pv-save"]'); if (b) b.disabled = !A.pv.name.trim();
   });
   const pickSheet = (res, onPick) => {
     if (!res || !res.list.length) {
@@ -2973,7 +2992,7 @@ body.swiping #app > .hero-img,body.swiping #app > .d-head,body.swiping #app > .s
   };
   const better = async c => { const pv = await fetchPreview(c.url).catch(() => null); return pv && pv.img ? pv : null; };
   /* 브랜드·제품명을 다 쓰고 나면(포커스 이동) 공식몰 버튼·전에 테스트한 기록을 다시 확인해요 */
-  document.addEventListener('change', e => { const el = e.target; if (!el.dataset || el.dataset.in !== 'pv' || !A || !A.pv || !['brand', 'name'].includes(el.dataset.k)) return; if (A.pv.cat === '기타') { const g = guessCat(A.pv.brand + ' ' + A.pv.name); if (g !== '기타') A.pv.cat = g; } const y = scrollY; render(); scrollTo(0, y); });
+  document.addEventListener('change', e => { const el = e.target; if (!el.dataset || el.dataset.in !== 'pv' || !A || !A.pv || !['brand', 'name'].includes(el.dataset.k)) return; if (A.pv.cat === '기타') { const g = guessCat(A.pv.brand + ' ' + A.pv.name); if (g !== '기타') A.pv.cat = g; } document.querySelectorAll('[data-act="pv-cat"]').forEach(b=>b.classList.toggle("on",b.dataset.c===A.pv.cat)); });
   /* 직접 입력: 빈 담기 화면 */
   const addTab0 = ACT['add-tab'];
   ACT['add-tab'] = el => {
@@ -2982,12 +3001,14 @@ body.swiping #app > .hero-img,body.swiping #app > .d-head,body.swiping #app > .s
     A.step = 'preview'; rerender(); scrollTo(0, 0); setTimeout(() => { const i = $('[data-in="pv"][data-k="brand"]'); i && i.focus(); }, 60);
   };
   Object.assign(ACT, {
+    'choose-store': el=>{const v=A.pv,c=STORE_PICKS[+el.dataset.i];if(!c||c.brand!==v.brand.trim())return;Object.assign(v,{name:c.name,brand:c.brand,img:c.img,imgUrl:c.url,imgFrom:c.brand+' 공식몰',cat:guessCat(c.name)});rerender();toast('선택한 공식몰 제품을 적용했어요');},
+    'store-query': async ()=>{ const v=A.pv,b=v.brand,n=v.name.trim();if(!n)return toast('찾을 제품명을 적어 주세요');toast('공식몰에서 제품을 찾고 있어요');const res=await officialSearch(b,n);if(A?.pv!==v||v.brand!==b||v.name.trim()!==n)return;pickSheet(res,(c,o)=>{Object.assign(v,{brand:o.brand,name:c.name||n,img:c.img,imgUrl:c.url,imgFrom:o.brand+' 공식몰',cat:guessCat(c.name||n)});rerender();});},
     'bar-soon': () => toast('바코드로 담기는 곧 지원할 예정이에요'),
     'pv-cat': el => { A.pv.cat = el.dataset.c; rerender(); },
     'pv-unimg': () => { A.pv.myImg = ''; rerender(); },
     'pv-official': async () => {
       const v = A.pv; if (!v.name.trim()) return toast('제품명을 먼저 적어 주세요');
-      toast(`${officialOf(v.brand).brand} 공식몰에서 찾는 중이에요`);
+      if(!officialOf(v.brand))return toast('제품명 아래에서 공식몰을 확인해 주세요'); toast(`${officialOf(v.brand).brand} 공식몰에서 찾는 중이에요`);
       const res = await officialSearch(v.brand, v.name); if (!A || A.pv !== v) return;
       pickSheet(res, async (c, o) => {
         v.img = c.img; v.imgFrom = o.brand + ' 공식몰'; v.imgUrl = c.url; v.myImg = ''; rerender();
