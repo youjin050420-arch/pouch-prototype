@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>[그라데이션 시안] 파우치 · 내 화장품 테스트 기록</title>
+<title>[컬러 시안] 파우치 · 내 화장품 테스트 기록</title>
 <meta name="description" content="사고 싶은 화장품을 서랍에 모아두고, 매장 테스트 기록으로 살 것을 고르는 개인 뷰티 파우치">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#ffffff">
@@ -1688,7 +1688,8 @@ let GD_N = 0;
 const GDEF = u => '<defs>' + Object.entries(GC).map(([k, [a, b]]) => k === 'glow'
   ? '<linearGradient id="' + k + u + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + a + '" stop-opacity="0"/><stop offset="1" stop-color="' + b + '"/></linearGradient>'
   : '<linearGradient id="' + k + u + '" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="' + a + '"/><stop offset="1" stop-color="' + b + '"/></linearGradient>').join('') + '</defs>';
-const F = (u, k) => 'url(#' + k + u + ')';
+const GS = { pink: '#FF5FA8', peach: '#FFD2C0', sky: '#A8D3FF', coral: '#FF5533', green: '#1FC27B', yellow: '#FFC83D', lilac: '#C2A5F5', brown: '#8C4A33', glow: '#FFF4CC' };
+const F = (u, k) => GS[k];
 const RR = (x, y, w, h, r) => 'M' + (x + r) + ' ' + y + 'H' + (x + w - r) + 'Q' + (x + w) + ' ' + y + ' ' + (x + w) + ' ' + (y + r) + 'V' + (y + h - r) + 'Q' + (x + w) + ' ' + (y + h) + ' ' + (x + w - r) + ' ' + (y + h) + 'H' + (x + r) + 'Q' + x + ' ' + (y + h) + ' ' + x + ' ' + (y + h - r) + 'V' + (y + r) + 'Q' + x + ' ' + y + ' ' + (x + r) + ' ' + y + 'Z';
 const PT = (d, f, extra) => '<path d="' + d + '" fill="' + f + '"' + (extra || '') + '/>';
 const G_POUCH = 'M30 46Q58 41 86 46Q100 48 100 63V88Q100 104 84 104H32Q16 104 16 88V63Q16 48 30 46Z';
@@ -1706,13 +1707,13 @@ const EMPTY_ART = {
   // 쇼핑리스트: 남색 보드 + 흰 종이 + 초록 체크, 노랑 클립
   list: u => PT(RR(22, 18, 72, 88, 10), NV) + PT(RR(30, 28, 56, 70, 4), '#fff') + PT(RR(44, 12, 28, 14, 5), F(u, 'yellow'))
     + [44, 61, 78].map((y, i) => '<circle cx="42" cy="' + y + '" r="5.5" fill="' + (i < 2 ? F(u, 'green') : '#E3E8F0') + '"/>' + (i < 2 ? '<path d="M39.5 ' + y + 'l2 2 3.5-4" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>' : '') + '<rect x="53" y="' + (y - 2.5) + '" width="' + (i === 1 ? 18 : 25) + '" height="5" rx="2.5" fill="#D5DCE8"/>').join(''),
-  // 구매 완료: 사용자 시안 (핑크 쇼핑백 + 크림 빛 + 흰 손잡이), 그림자 없음
-  bag: u => '<path d="M11 9H103L92 52H25Z" fill="' + F(u, 'glow') + '"/>' + PT('M22 51.2Q57 49 92 51.2Q96 51.5 96 55.5L95.6 105Q95.6 109.2 91.6 109.2H22.4Q18.4 109.2 18.4 105L18 55.5Q18 51.5 22 51.2Z', F(u, 'pink'))
+  // 구매 완료: 사용자 시안 (핑크 쇼핑백 + 흰 손잡이) + 노란 빛 선 3개
+  bag: u => '<g stroke="' + F(u, 'yellow') + '" stroke-width="5" stroke-linecap="round"><path d="M57 18V34"/><path d="M30 26L38 39"/><path d="M84 26L76 39"/></g>' + PT('M22 51.2Q57 49 92 51.2Q96 51.5 96 55.5L95.6 105Q95.6 109.2 91.6 109.2H22.4Q18.4 109.2 18.4 105L18 55.5Q18 51.5 22 51.2Z', F(u, 'pink'))
     + '<path d="M44.5 63Q44.5 77 57 77Q69.5 77 69.5 63" fill="none" stroke="#fff" stroke-width="6.4" stroke-linecap="round"/><circle cx="44.5" cy="62.4" r="2.3" fill="#FF5FA9"/><circle cx="69.5" cy="62.4" r="2.3" fill="#FF7AB4"/>',
   // 휴지통: 라일락 통 + 남색 뚜껑
   trash: u => '<rect x="48" y="12" width="20" height="11" rx="4" fill="' + NV2 + '"/>' + PT(RR(20, 20, 76, 13, 6.5), NV) + PT('M28 38H88L83 98Q82 104 76 104H40Q34 104 33 98Z', F(u, 'lilac')) + [48, 58, 68].map(x => '<rect x="' + (x - 2.2) + '" y="52" width="4.4" height="38" rx="2.2" fill="#fff" opacity=".75"/>').join('')
 };
-const blankArt = k => { const u = 'pg' + (++GD_N); return '<svg class="empty-art" viewBox="0 0 116 116" aria-hidden="true">' + GDEF(u) + (EMPTY_ART[k] || EMPTY_ART.pouch)(u) + '</svg>'; };
+const blankArt = k => { const u = 'pg' + (++GD_N); return '<svg class="empty-art" viewBox="0 0 116 116" aria-hidden="true">' + (EMPTY_ART[k] || EMPTY_ART.pouch)(u) + '</svg>'; };
 const SORTS = [['mine', '내 순서'], ['new', '최신순'], ['price', '가격순'], ['score', '만족도순']];
 
 /* ---------- 영어로도 찾기 ---------- */
