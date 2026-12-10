@@ -969,10 +969,12 @@ function emptyArt(kind, cap) {
     other: ['#F6F2FF', floor + '<circle cx="150" cy="150" r="74" fill="#A98BFF"/><circle cx="150" cy="150" r="56" fill="#FFC2DE"/><rect x="124" y="144" width="52" height="12" rx="6" fill="#FF4FA3"/><path d="M116 128Q124 112 142 106" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".7"/>' + spk(234, 84, 12, '#FFC93C') + spk(66, 200, 8, '#4D7CFE')],
     link: ['#F4F5F9', '<g transform="translate(150 118) scale(1.6)" fill="none" stroke="#4D7CFE" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M-8 8a16 16 0 0 0 22.6 0l10.6-10.6a16 16 0 0 0-22.6-22.6l-3.6 3.6M8-8a16 16 0 0 0-22.6 0l-10.6 10.6a16 16 0 0 0 22.6 22.6l3.6-3.6"/></g>' + spk(222, 70, 11, '#FFC93C') + spk(80, 86, 8, '#FF4FA3')]
   };
-  const [bg, body] = A[kind] || A.other;
+  const GRAY = { dark: '#B3B4C1', mid: '#C9CAD6', light: '#DDDEE6' };
+  const TONE = { '#17171B': 'dark', '#3B69F0': 'dark', '#5B3FD0': 'dark', '#6B4FD8': 'dark', '#8A6CF0': 'dark', '#E59A3A': 'dark', '#E8B78A': 'dark', '#FF5A36': 'dark', '#FF4FA3': 'mid', '#4D7CFE': 'mid', '#A98BFF': 'mid', '#F2B867': 'mid', '#F5CFA8': 'mid', '#FFB4A1': 'mid', '#FFC2DE': 'light', '#FFD37A': 'light', '#C9B8FF': 'light', '#FF8A6E': 'light', '#FFC9B9': 'light', '#F2D3B0': 'light', '#FFC93C': 'light' };
+  const bg = '#F4F5F9', body = (A[kind] || A.other)[1].replace(/#[0-9A-Fa-f]{6}/g, c => GRAY[TONE[c.toUpperCase()]] || c);
   if (cap && window.POUCH_LANG === 'en' && window.pouchTr) cap = window.pouchTr(cap);
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><rect width="300" height="300" fill="' + bg + '"/>' + body
-    + (kind === 'link' && cap ? '<text x="150" y="222" text-anchor="middle" font-family="Pretendard,Apple SD Gothic Neo,sans-serif" font-size="24" font-weight="700" fill="#46464F">' + esc(cap) + '</text>' : '') + '</svg>';
+    + (kind === 'link' && cap ? '<text x="150" y="222" text-anchor="middle" font-family="Pretendard,Apple SD Gothic Neo,sans-serif" font-size="24" font-weight="700" fill="#9A9AA3">' + esc(cap) + '</text>' : '') + '</svg>';
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 }
 const CAT_ART = { '립스틱': 'lip', '아이섀도': 'palette', '블러셔': 'blush', '아이브로우': 'brow', '아이라이너': 'liner', '파운데이션': 'foundation', '컨실러': 'concealer', '기타': 'other' };
