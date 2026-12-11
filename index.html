@@ -1682,19 +1682,38 @@ const hookHtml = () => `<div class="hook">
 const EA_SPK = (x, y, r, c) => '<path d="M' + x + ' ' + (y - r) + 'Q' + x + ' ' + y + ' ' + (x + r) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y + r) + 'Q' + x + ' ' + y + ' ' + (x - r) + ' ' + y + 'Q' + x + ' ' + y + ' ' + x + ' ' + (y - r) + 'Z" fill="' + c + '"/>';
 const EA_FLOOR = '<ellipse cx="60" cy="89" rx="36" ry="4.5" fill="#F1EFF6"/>';
 const EA_POUCH = '<path d="M24 42Q23 35 30 35H90Q97 35 96 42L90 80Q89 86 83 86H37Q31 86 30 80Z" fill="#FF4FA3"/><rect x="25" y="27" width="70" height="12" rx="6" fill="#FF7DBA"/><path d="M31 33H85" stroke="#fff" stroke-width="2.4" stroke-dasharray="3 3" stroke-linecap="round"/><rect x="85" y="29" width="7" height="15" rx="3.5" fill="#FF5A36"/><rect x="43" y="50" width="34" height="24" rx="7" fill="none" stroke="#fff" stroke-width="2.6" stroke-dasharray="5 4" opacity=".9"/>';
-const ICON_K = '#17171B', ICON_P = '#FF4FA3';
-const EA2 = (t) => t.replace(/\{K\}/g, ICON_K).replace(/\{P\}/g, ICON_P);
-const EA2_POUCH = '<path d="M28 40Q27 34 33 34H87Q93 34 92 40L87 78Q86 84 80 84H40Q34 84 33 78Z" fill="{P}"/><rect x="30" y="24" width="60" height="12" rx="3" fill="{K}"/><rect x="78" y="28" width="7" height="16" rx="2" fill="{P}"/><rect x="40" y="46" width="4" height="26" rx="2" fill="#fff"/>';
+const GC = { pink: ['#FF4FA3', '#FF8FBF'], peach: ['#FFD6A8', '#FFC4DD'], sky: ['#A6DCFF', '#CFC5F3'], coral: ['#FF3D1F', '#FF6B2F'], green: ['#10C27A', '#4ECB5E'], yellow: ['#FFD000', '#FFBE0B'], lilac: ['#B79CFF', '#E0A6F0'], brown: ['#6B3A3E', '#A2502B'], glow: ['#FFF8D7', '#FFF8D7'] };
+const NV = '#283750', NV2 = '#475670';
+let GD_N = 0;
+const GDEF = u => '<defs>' + Object.entries(GC).map(([k, [a, b]]) => k === 'glow'
+  ? '<linearGradient id="' + k + u + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + a + '" stop-opacity="0"/><stop offset="1" stop-color="' + b + '"/></linearGradient>'
+  : '<linearGradient id="' + k + u + '" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="' + a + '"/><stop offset="1" stop-color="' + b + '"/></linearGradient>').join('') + '</defs>';
+const GS = { pink: '#FF5FA8', peach: '#FFD2C0', sky: '#A8D3FF', coral: '#FF5533', green: '#1FC27B', yellow: '#FFC83D', lilac: '#C2A5F5', brown: '#8C4A33', glow: '#FFF4CC' };
+const F = (u, k) => GS[k];
+const RR = (x, y, w, h, r) => 'M' + (x + r) + ' ' + y + 'H' + (x + w - r) + 'Q' + (x + w) + ' ' + y + ' ' + (x + w) + ' ' + (y + r) + 'V' + (y + h - r) + 'Q' + (x + w) + ' ' + (y + h) + ' ' + (x + w - r) + ' ' + (y + h) + 'H' + (x + r) + 'Q' + x + ' ' + (y + h) + ' ' + x + ' ' + (y + h - r) + 'V' + (y + r) + 'Q' + x + ' ' + y + ' ' + (x + r) + ' ' + y + 'Z';
+const PT = (d, f, extra) => '<path d="' + d + '" fill="' + f + '"' + (extra || '') + '/>';
+const G_POUCH = 'M30 46Q58 41 86 46Q100 48 100 63V88Q100 104 84 104H32Q16 104 16 88V63Q16 48 30 46Z';
 const EMPTY_ART = {
-  pouch: EA2(EA2_POUCH),
-  search: EA2('<g transform="translate(-8 6) scale(.86)">' + EA2_POUCH + '</g><circle cx="82" cy="42" r="15" fill="#fff" stroke="{K}" stroke-width="6"/><path d="M93 53L104 64" stroke="{K}" stroke-width="8" stroke-linecap="round"/>'),
-  drawer: EA2('<rect x="26" y="14" width="68" height="38" rx="4" fill="{K}"/><rect x="18" y="50" width="84" height="32" rx="4" fill="{P}"/><rect x="48" y="62" width="24" height="7" rx="3.5" fill="#fff"/>'),
-  compare: EA2('<rect x="20" y="16" width="44" height="60" rx="5" fill="{K}"/><rect x="56" y="24" width="44" height="60" rx="5" fill="{P}"/><rect x="64" y="32" width="28" height="22" rx="3" fill="none" stroke="#fff" stroke-width="3"/><rect x="64" y="62" width="22" height="4" rx="2" fill="#fff"/><rect x="64" y="70" width="14" height="4" rx="2" fill="#fff"/>'),
-  list: EA2('<rect x="32" y="18" width="56" height="68" rx="5" fill="{P}"/><rect x="46" y="12" width="28" height="12" rx="3" fill="{K}"/>' + [38, 52, 66].map(y => '<rect x="40" y="' + (y - 4) + '" width="8" height="8" rx="1.5" fill="{K}"/><rect x="54" y="' + (y - 2) + '" width="26" height="4" rx="2" fill="#fff"/>').join('')),
-  bag: EA2('<path d="M46 40V30Q46 18 60 18Q74 18 74 30V40" fill="none" stroke="{P}" stroke-width="5"/><path d="M28 38H92L88 84H32Z" fill="{K}"/><circle cx="46" cy="44" r="3.5" fill="{P}"/><circle cx="74" cy="44" r="3.5" fill="{P}"/>'),
-  trash: EA2('<rect x="52" y="13" width="16" height="8" rx="2" fill="{K}"/><rect x="30" y="21" width="60" height="9" rx="2" fill="{K}"/><path d="M36 34H84L80 84H40Z" fill="{P}"/>' + [49, 58, 67].map(x => '<rect x="' + x + '" y="44" width="4" height="30" rx="2" fill="#fff"/>').join(''))
+  // 파우치: 복숭아→핑크 몸체 + 코랄 지퍼 띠, 위로 립스틱·브러시가 살짝 보임
+  pouch: u => '<rect x="34" y="20" width="9" height="34" rx="2" fill="' + F(u, 'brown') + '" transform="rotate(-12 38 37)"/><g transform="rotate(-12 38 37)"><rect x="33" y="15" width="11" height="7" rx="1.5" fill="' + NV2 + '"/><path d="M33.5 15Q33 5 38.5 1Q44 5 43.5 15Z" fill="' + F(u, 'pink') + '"/></g>'
+    + '<path d="M70 22L80 16V30H70Z" fill="' + F(u, 'coral') + '"/><rect x="67" y="29" width="16" height="9" rx="1.5" fill="' + NV2 + '"/><rect x="66" y="37" width="18" height="16" rx="2" fill="' + NV + '"/>'
+    + PT(G_POUCH, F(u, 'peach')) + PT('M17 58Q58 51 99 58V66Q58 59 17 66Z', F(u, 'coral')) + '<rect x="78" y="62" width="8" height="15" rx="4" fill="' + NV + '"/>',
+  // 검색: 하늘→라벤더 렌즈 + 남색 테·손잡이
+  search: u => PT('M84 80L100 96', 'none', ' stroke="' + NV + '" stroke-width="11" stroke-linecap="round"') + '<circle cx="62" cy="56" r="30" fill="' + NV + '"/><circle cx="62" cy="56" r="22" fill="' + F(u, 'sky') + '"/><path d="M50 48Q54 39 64 38" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" opacity=".9"/>',
+  // 서랍: 남색 틀 + 위 하늘, 아래 노랑 서랍, 흰 손잡이
+  drawer: u => PT(RR(14, 16, 88, 86, 12), NV) + PT(RR(22, 24, 72, 33, 6), F(u, 'sky')) + PT(RR(22, 62, 72, 32, 6), F(u, 'yellow')) + '<rect x="47" y="37" width="22" height="7" rx="3.5" fill="#fff"/><rect x="47" y="74" width="22" height="7" rx="3.5" fill="#fff"/>',
+  // 비교: 노랑 카드 + 핑크 카드, 각 카드에 다른 컬러 칩
+  compare: u => '<g transform="rotate(-8 40 60)">' + PT(RR(14, 24, 48, 66, 9), F(u, 'yellow')) + '<circle cx="38" cy="48" r="11" fill="' + F(u, 'coral') + '"/><rect x="27" y="68" width="22" height="5" rx="2.5" fill="#fff" opacity=".85"/></g><g transform="rotate(7 76 62)">' + PT(RR(52, 28, 50, 68, 9), F(u, 'pink')) + '<circle cx="77" cy="52" r="11" fill="' + F(u, 'sky') + '"/><rect x="65" y="72" width="24" height="5" rx="2.5" fill="#fff" opacity=".85"/></g>',
+  // 쇼핑리스트: 남색 보드 + 흰 종이 + 초록 체크, 노랑 클립
+  list: u => PT(RR(22, 18, 72, 88, 10), NV) + PT(RR(30, 28, 56, 70, 4), '#fff') + PT(RR(44, 12, 28, 14, 5), F(u, 'yellow'))
+    + [44, 61, 78].map((y, i) => '<circle cx="42" cy="' + y + '" r="5.5" fill="' + (i < 2 ? F(u, 'green') : '#E3E8F0') + '"/>' + (i < 2 ? '<path d="M39.5 ' + y + 'l2 2 3.5-4" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>' : '') + '<rect x="53" y="' + (y - 2.5) + '" width="' + (i === 1 ? 18 : 25) + '" height="5" rx="2.5" fill="#D5DCE8"/>').join(''),
+  // 구매 완료: 사용자 시안 (핑크 쇼핑백 + 흰 손잡이) + 노란 빛 선 3개
+  bag: u => '<g stroke="' + F(u, 'yellow') + '" stroke-width="5" stroke-linecap="round"><path d="M57 18V34"/><path d="M30 26L38 39"/><path d="M84 26L76 39"/></g>' + PT('M22 51.2Q57 49 92 51.2Q96 51.5 96 55.5L95.6 105Q95.6 109.2 91.6 109.2H22.4Q18.4 109.2 18.4 105L18 55.5Q18 51.5 22 51.2Z', F(u, 'pink'))
+    + '<path d="M44.5 63Q44.5 77 57 77Q69.5 77 69.5 63" fill="none" stroke="#fff" stroke-width="6.4" stroke-linecap="round"/><circle cx="44.5" cy="62.4" r="2.3" fill="#FF5FA9"/><circle cx="69.5" cy="62.4" r="2.3" fill="#FF7AB4"/>',
+  // 휴지통: 라일락 통 + 남색 뚜껑
+  trash: u => '<rect x="48" y="12" width="20" height="11" rx="4" fill="' + NV2 + '"/>' + PT(RR(20, 20, 76, 13, 6.5), NV) + PT('M28 38H88L83 98Q82 104 76 104H40Q34 104 33 98Z', F(u, 'lilac')) + [48, 58, 68].map(x => '<rect x="' + (x - 2.2) + '" y="52" width="4.4" height="38" rx="2.2" fill="#fff" opacity=".75"/>').join('')
 };
-const blankArt = k => '<svg class="empty-art" viewBox="0 0 120 96" aria-hidden="true">' + (EMPTY_ART[k] || EMPTY_ART.pouch) + '</svg>';
+const blankArt = k => { const u = 'pg' + (++GD_N); return '<svg class="empty-art" viewBox="0 0 116 116" aria-hidden="true">' + (EMPTY_ART[k] || EMPTY_ART.pouch)(u) + '</svg>'; };
 const SORTS = [['mine', '내 순서'], ['new', '최신순'], ['price', '가격순'], ['score', '만족도순']];
 
 /* ---------- 영어로도 찾기 ---------- */
@@ -3305,7 +3324,7 @@ body.ob-open{overflow:hidden}
 /* 빈 화면 정돈 */
 .empty{padding:40px 24px 48px;display:flex;flex-direction:column;align-items:center;text-align:center}
 .empty:before{display:none!important;content:none!important}
-.empty-art{display:block;width:112px;height:auto;margin:0 auto 18px}
+.empty-art{display:block;width:104px;height:auto;margin:0 auto 14px}
 .empty b{font-size:17px;font-weight:800;letter-spacing:-.3px}
 .empty p{max-width:280px;margin:6px auto 0;line-height:1.5;word-break:keep-all}
 .empty b{word-break:keep-all}
