@@ -1109,12 +1109,18 @@ function parseGeneric(md, info) {
   const br = (title.match(/^\[([^\]]+)\]/) || [])[1] || '';
   return { shop: 'etc', shopName: info.shopName, url: info.url, brand: br, name: cleanName(title, br), rawName: title, img, price: (nums(md.slice(0, 4000))[0]) || null, cat: guessCat(title), options: [], optNote: '' };
 }
+async function resolveOYShort(url) {
+  const pick = t => { const m = String(t || '').match(/goodsNo=(A\d+)/); return m ? m[1] : ''; };
+  try { const r = await fetch(url); if (r.ok) { const id = pick(await r.text()); if (id) return id; } } catch { }
+  return pick(await reader(url, { html: true, noRetry: true, ms: 20000 }));
+}
 async function fetchOY(id) {
   const md = await reader(SHOPS.oy.canon(id), { browser: true }); let p = md ? parseOY(md, id) : null;
   if (!p || !p.options.length) { const md2 = await reader(SHOPS.oy.canon(id), { browser: true, fresh: true, noRetry: true }); const p2 = md2 ? parseOY(md2, id) : null; if (p2 && (!p || p2.options.length)) p = p2; }
   return p;
 }
 async function fetchProduct(info) {
+  if (info.shop === 'oy' && !info.id) { const gid = await resolveOYShort(info.url); if (gid) return fetchOY(gid); }
   if (info.shop === 'oy' && info.id) return fetchOY(info.id);
   if (info.shop === 'ku' && info.id) { const h = await reader(info.url, { html: true }); return h ? parseKurly(h, info.id) : null; }
   if (info.shop === 'mu' && info.id) { const md = await reader(info.url); return md ? parseMusinsa(md, info.id) : null; }
@@ -1433,6 +1439,7 @@ async function fetchPreview(url) {
   let img = okImg(ldImg) ? ldImg : okImg(ogImg) ? ogImg : '';
   const price = ldPrice || +(metaOf(h, ['product:sale_price:amount', 'og:price:amount', 'product:price:amount']) || '').replace(/[^\d]/g, '') || null;
   if (isGeneric(splitTitle(title).name) && type !== 'product' && !ld) { title = ''; img = ''; }
+  if (BLOCKED.test(title)) return null;
   if (!title && !img) return null;
   return { title, img, price, site, brand: ldBrand, colors:pageColors(h,ld,url) };
 }
@@ -1963,11 +1970,15 @@ async function loadLink() {
   if (!info) { A.err = { t: '링크를 확인해 주세요', b: 'https://로 시작하는 상품 페이지 주소를 붙여넣어 주세요.' }; return rerender(); }
   const seq = ++A.seq; A.step = 'loading'; A.err = null; A.msg = `${info.shopName} 링크의 미리보기를 불러오는 중이에요`;
   render();
-  const pv = await fetchPreview(info.url); if (!A || seq !== A.seq) return;
+  if (info.shop === 'oy' && !info.id) { const gid = await resolveOYShort(info.url); if (!A || seq !== A.seq) return; if (gid) { info.id = gid; info.url = SHOPS.oy.canon(gid); } }
+  let pv = await fetchPreview(info.url); if (!A || seq !== A.seq) return;
+  let op = null;
+  if (info.shop === 'oy' && info.id && (!pv || !pv.title || !pv.brand || !pv.price)) { op = await fetchOY(info.id); if (!A || seq !== A.seq) return; if (op && op.name) { const oc = (op.options || []).map(o => ({ label: o.name, img: o.swatchImg || '', hex: o.hex || '' })); pv = pv && pv.title ? Object.assign(pv, { brand: pv.brand || op.brand, img: pv.img || op.img || '', price: pv.price || op.price, colors: (pv.colors && pv.colors.length) ? pv.colors : oc }) : { title: '', brand: op.brand, img: op.img || (pv && pv.img) || '', price: op.price, colors: oc }; } else op = null; }
   const sh = parseShare(A.url), db = domBrand(info.url), t = pv && pv.title ? splitTitle(pv.title, db || (pv.brand && brandAt(pv.brand + ' x') ? brandAt(pv.brand + ' x').name : '')) : { brand: '', name: '' };
   const useShare = sh && (!t.name || sh.name.length > 3 && !pv);
   A.pv = { url: info.url, shop: info.shopName, img: pv ? pv.img : '', got: !!pv, brand: t.brand || (sh ? sh.brand : '') || domBrand(info.url), name: t.name || (sh ? sh.name : ''), shade: sh ? sh.shade : '', price: String((pv && pv.price) || (sh && sh.price) || ''), cat: guessCat([(pv && pv.title) || '', sh ? sh.name : ''].join(' ')), myImg: '', fromShare: !!(useShare && sh.name) };
   A.pv.colors=pv?.colors||[]; A.pv.colorSource=info.shopName; if(A.pv.price)A.pv.priceNote=info.shopName+(pv?.price?' 상품 페이지':' 공유 문구')+' 가격';const original=STORE_PICKS.find(c=>c.url===info.url.split('?')[0]);if(original){A.pv.brand=original.brand;A.pv.name=original.name; if(!sh?.price){A.pv.price='';A.pv.priceNote='';}}
+  if (op) { A.pv.brand = op.brand || A.pv.brand; A.pv.name = op.name || A.pv.name; A.pv.cat = op.cat || guessCat((op.rawName || '') + ' ' + op.name); A.pv.got = true; if (op.price) { A.pv.price = String(op.price); A.pv.priceNote = '올리브영 상품 페이지 가격'; } }
   if (A.pv.cat === '기타' && sh) A.pv.cat = sh.cat;
   A.step = 'preview'; render(); scrollTo(0, 0); autoStorePhoto(A.pv);
 }
