@@ -795,7 +795,7 @@ body[data-dcolor=orange] .wrap > .card.soft:first-child{background:#FFEEE8!impor
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shrikhand&display=swap">
 <script>(function(){var q=new URLSearchParams(location.search).get('lang');try{if(q==='en'||q==='ko')localStorage.setItem('pouch.lang',q)}catch(e){}var l=q||(/\/en\/?$/.test(location.pathname)?'en':null);if(!l){try{l=localStorage.getItem('pouch.lang')}catch(e){}}window.POUCH_LANG=l||'ko';if(window.POUCH_LANG==='en')document.documentElement.lang='en';})();</script>
-<style id="ds-textfield">body input:not([type=range]):not([type=date]):not([type=file]):not([type=checkbox]):not([type=radio]),body textarea{font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-size:16px!important;font-weight:500}body input::placeholder,body textarea::placeholder{font-size:16px;font-weight:400}</style><style id="ds-radius">.seg{border-radius:16px!important;padding:4px!important}.seg button{border-radius:12px!important}</style><style id="ds-nav">:root{--tab-h:68px!important}.tabbar .add-t span.plus{margin-top:0!important}</style><style id="ds-hook">.hook h2{margin-bottom:24px!important}</style></head>
+<style id="ds-textfield">body input:not([type=range]):not([type=date]):not([type=file]):not([type=checkbox]):not([type=radio]),body textarea{font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-size:16px!important;font-weight:500}body input::placeholder,body textarea::placeholder{font-size:16px;font-weight:400}</style><style id="ds-radius">.seg{border-radius:16px!important;padding:4px!important}.seg button{border-radius:12px!important}</style><style id="ds-nav">:root{--tab-h:68px!important}.tabbar .add-t span.plus{margin-top:0!important}</style><style id="ds-hook">.hook h2{margin-bottom:24px!important}</style><style id="ds-spin">.spin{display:inline-block;width:28px;height:28px;border-radius:50%;border:3px solid #ECECF1;border-top-color:var(--cta);animation:spin .8s linear infinite;flex:none}.spin.sm{width:16px;height:16px;border-width:2px;margin-right:8px;vertical-align:-3px;border-color:rgba(0,0,0,.12);border-top-color:currentColor}@keyframes spin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.spin{animation-duration:2s}}.lc-spin{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:20px}.lc-spin .lc-msg{margin:0}</style></head>
 <body>
 <header class="gnb" id="gnb"></header>
 <main id="app"></main>
@@ -1114,9 +1114,35 @@ async function resolveOYShort(url) {
   try { const r = await fetch(url); if (r.ok) { const id = pick(await r.text()); if (id) return id; } } catch { }
   return pick(await reader(url, { html: true, noRetry: true, ms: 20000 }));
 }
+/* 사진 테두리가 밝은 단색(스튜디오 배경)인 비율. 모델·입술 클로즈업은 낮게 나와요 */
+async function plainScore(u) {
+  try {
+    const im = new Image(); im.crossOrigin = 'anonymous'; im.src = u; await im.decode();
+    const S = 64, c = document.createElement('canvas'); c.width = S; c.height = S; const x = c.getContext('2d'); x.drawImage(im, 0, 0, S, S);
+    const d = x.getImageData(0, 0, S, S).data; let n = 0, plain = 0;
+    for (let yy = 0; yy < S; yy++) for (let xx = 0; xx < S; xx++) {
+      if (xx > 4 && xx < S - 5 && yy > 4 && yy < S - 5) continue;
+      const i = (yy * S + xx) * 4, r = d[i] / 255, g = d[i + 1] / 255, b = d[i + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+      n++; if ((mx ? (mx - mn) / mx : 0) < 0.12 && (mx + mn) / 2 > 0.55) plain++;
+    }
+    return plain / n;
+  } catch { return -1; }
+}
+/* 올리브영 사진 후보: 컬러별 상품 사진 → 상세 썸네일 순서로, 배경이 단색인 첫 사진(모델 얼굴 없는 상품 컷) */
+async function bestOYImg(p, md) {
+  const size = u => u.replace(/\?.*$/, '') + '?RS=600x0&QT=85&SF=webp';
+  const cands = [];
+  (p.options || []).slice(0, 3).forEach(o => { if (o.swatchImg && /\/uploads\/images\/item\//.test(o.swatchImg)) cands.push(size(o.swatchImg)); });
+  const th = String(md || '').match(/https:\/\/image\.oliveyoung\.co\.kr\/cfimages\/cf-goods\/uploads\/images\/thumbnails\/[^\s)"']+/g) || [];
+  th.forEach(u => { if (u.includes(p.goodsNo)) cands.push(u.replace(/\?.*$/, '') + '?l=ko&RS=600x0&QT=85&SF=webp'); });
+  if (p.img) cands.push(p.img);
+  for (const u of [...new Set(cands)].slice(0, 8)) if (await plainScore(u) >= 0.5) return u;
+  return '';
+}
 async function fetchOY(id) {
-  const md = await reader(SHOPS.oy.canon(id), { browser: true }); let p = md ? parseOY(md, id) : null;
-  if (!p || !p.options.length) { const md2 = await reader(SHOPS.oy.canon(id), { browser: true, fresh: true, noRetry: true }); const p2 = md2 ? parseOY(md2, id) : null; if (p2 && (!p || p2.options.length)) p = p2; }
+  let md = await reader(SHOPS.oy.canon(id), { browser: true }); let p = md ? parseOY(md, id) : null;
+  if (!p || !p.options.length) { const md2 = await reader(SHOPS.oy.canon(id), { browser: true, fresh: true, noRetry: true }); const p2 = md2 ? parseOY(md2, id) : null; if (p2 && (!p || p2.options.length)) { p = p2; md = md2; } }
+  if (p) { p.img = await bestOYImg(p, md); p.imgChecked = true; }
   return p;
 }
 async function fetchProduct(info) {
@@ -1900,7 +1926,7 @@ const touched = w => Object.values(w.marks || {}).some(Boolean) || w.toneSet || 
 /* ---------- 제품 담기 ---------- */
 const newAdd = drawer => ({ step: 'input', tab: 'link', url: '', q: '', bar: '', product: null, sel: [], optq: '', drawer, results: null, related: null, relQ: '', msg: '', err: null, seq: 0 });
 const skel = msg => `<div class="loading-card"><div class="lc-top"><div class="sk img"></div><div class="lc-lines"><div class="sk" style="width:35%;height:12px"></div><div class="sk" style="width:85%;height:16px"></div><div class="sk" style="width:30%;height:14px"></div></div></div>
-  <div class="lc-sw">${'<div class="sk"></div>'.repeat(10)}</div><p class="lc-msg">${esc(msg)}</p></div>`;
+  <div class="lc-sw">${'<div class="sk"></div>'.repeat(10)}</div><div class="lc-spin" role="status" aria-live="polite"><span class="spin" aria-hidden="true"></span><p class="lc-msg">${esc(msg)}</p></div></div>`;
 const errBox = e => e ? `<div class="msg err"><b>${esc(e.t)}</b>${esc(e.b)}${e.acts ? `<div class="btn-row">${e.acts}</div>` : ''}</div>` : '';
 const resRows = (list, act) => list.length ? `<div class="res">${list.map((p, i) => `<button class="row" data-act="${act}" data-i="${i}"><span class="th"><img src="${esc(p.img)}" alt="" loading="lazy" data-fb="${esc(productArt(p))}"></span>
   <span class="t"><b>${esc(p.brand)}</b><span style="white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(p.name)}</span><small>${p.price ? won(p.price) : ''}</small></span><span class="r go">고르기</span></button>`).join('')}</div>`
@@ -1973,7 +1999,7 @@ async function loadLink() {
   if (info.shop === 'oy' && !info.id) { const gid = await resolveOYShort(info.url); if (!A || seq !== A.seq) return; if (gid) { info.id = gid; info.url = SHOPS.oy.canon(gid); } }
   let pv = await fetchPreview(info.url); if (!A || seq !== A.seq) return;
   let op = null;
-  if (info.shop === 'oy' && info.id && (!pv || !pv.title || !pv.brand || !pv.price)) { op = await fetchOY(info.id); if (!A || seq !== A.seq) return; if (op && op.name) { const oc = (op.options || []).map(o => ({ label: o.name, img: o.swatchImg || '', hex: o.hex || '' })); pv = pv && pv.title ? Object.assign(pv, { brand: pv.brand || op.brand, img: pv.img || op.img || '', price: pv.price || op.price, colors: (pv.colors && pv.colors.length) ? pv.colors : oc }) : { title: '', brand: op.brand, img: op.img || (pv && pv.img) || '', price: op.price, colors: oc }; } else op = null; }
+  if (info.shop === 'oy' && info.id) { op = await fetchOY(info.id); if (!A || seq !== A.seq) return; if (op && op.name) { const oc = (op.options || []).map(o => ({ label: o.name, img: o.swatchImg || '', hex: o.hex || '' })); pv = pv && pv.title ? Object.assign(pv, { brand: pv.brand || op.brand, img: op.img || '', price: pv.price || op.price, colors: (pv.colors && pv.colors.length) ? pv.colors : oc }) : { title: '', brand: op.brand, img: op.img || '', price: op.price, colors: oc }; } else { op = null; if (pv && pv.img && await plainScore(pv.img) < 0.5) pv.img = ''; } }
   const sh = parseShare(A.url), db = domBrand(info.url), t = pv && pv.title ? splitTitle(pv.title, db || (pv.brand && brandAt(pv.brand + ' x') ? brandAt(pv.brand + ' x').name : '')) : { brand: '', name: '' };
   const useShare = sh && (!t.name || sh.name.length > 3 && !pv);
   A.pv = { url: info.url, shop: info.shopName, img: pv ? pv.img : '', got: !!pv, brand: t.brand || (sh ? sh.brand : '') || domBrand(info.url), name: t.name || (sh ? sh.name : ''), shade: sh ? sh.shade : '', price: String((pv && pv.price) || (sh && sh.price) || ''), cat: guessCat([(pv && pv.title) || '', sh ? sh.name : ''].join(' ')), myImg: '', fromShare: !!(useShare && sh.name) };
@@ -2023,7 +2049,7 @@ async function openOY(item) {
   const seq = ++A.seq, keepRel = A.related; A.step = 'loading'; A.msg = `${item.brand} ${item.name} 컬러를 불러오는 중이에요 (10~20초)`; render();
   let p = await fetchOY(item.goodsNo); if (!A || seq !== A.seq) return;
   if (!p || !p.name) p = { shop: 'oy', shopName: '올리브영', goodsNo: item.goodsNo, url: SHOPS.oy.canon(item.goodsNo), brand: item.brand, name: item.name, img: item.img, price: item.price, listPrice: item.listPrice, cat: item.cat, options: [], optNote: '' };
-  if (!p.img) p.img = item.img; if (!p.price) { p.price = item.price; p.listPrice = item.listPrice; }
+  if (!p.img && !p.imgChecked) p.img = item.img; if (!p.price) { p.price = item.price; p.listPrice = item.listPrice; }
   A.related = keepRel; showProduct(p);
 }
 async function searchGo() {
@@ -2682,7 +2708,7 @@ Object.assign(ACT, {
   },
   'link-retry': async el => {
     const r = R(el.dataset.id), info = r && parseLink(r.url); if (!info) return;
-    el.disabled = true; el.textContent = '불러오는 중… (10~20초)';
+    el.disabled = true; el.textContent = '불러오는 중… (10~20초)'; el.insertAdjacentHTML('afterbegin', '<span class="spin sm" aria-hidden="true"></span>');
     const p = await fetchProduct(info);
     if (!p || !p.name) { el.disabled = false; el.textContent = '정보 다시 불러오기'; return toast('아직 불러올 수 없어요. 링크는 그대로 보관돼요'); }
     const base = { brand: p.brand || r.brand, name: p.name, img: p.img || r.img, price: p.price || r.price, listPrice: p.listPrice || null, cat: r.cat !== '기타' ? r.cat : p.cat, linkOnly: false, source: p.shopName + ' 링크', checkedAt: Date.now() };
@@ -3093,7 +3119,7 @@ body.swiping #app > .hero-img,body.swiping #app > .d-head,body.swiping #app > .s
     const b = $('[data-act="pv-save"]'); if (b) b.disabled = !A.pv.name.trim();
   });
   ACT['palette-open']=()=>{const v=A.pv;if(!v.colors?.length)return;openSheet(`<h3>기록할 컬러 선택</h3><p class="sd">${esc(v.colorSource||'상품 페이지')} · ${v.colors.length}종${v.multi?' · 세트에서 기록할 컬러 한 가지를 골라 주세요.':''}</p><div class="opt-grid">${v.colors.map((x,i)=>`<button type="button" class="opt-tile${v.shade===x.label?' picked':''}" data-act="palette-pick" data-i="${i}">${x.img?`<img alt="" src="${esc(x.img)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true">`:''}<span>${esc(x.label)}</span></button>`).join('')}</div><button type="button" class="link" data-act="sheet-close">닫기</button>`);};
-  ACT['palette-pick']=el=>{const v=A.pv,x=v.colors?.[+el.dataset.i];if(!x)return;v.shade=x.label;v.autoShade=true;closeSheet();rerender();};
+  ACT['palette-pick']=el=>{const v=A.pv,x=v.colors?.[+el.dataset.i];if(!x)return;v.shade=x.label;v.autoShade=true;if(!v.myImg&&x.img&&/\/uploads\/images\/item\//.test(x.img)&&(!v.img||/\/uploads\/images\/item\//.test(v.img)))v.img=x.img.replace(/\?.*$/,'')+'?RS=600x0&QT=85&SF=webp';closeSheet();rerender();};
 
   /* 브랜드·제품명 칸: 엔터(또는 칸 안 돋보기)로 바로 검색 */
   let finder=null;
