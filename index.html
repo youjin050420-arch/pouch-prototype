@@ -1680,6 +1680,93 @@ function shopLinks(r) {
 }
 const goLinks = r => { const L = shopLinks(r); return L.length ? `<div class="go-links">${L.map(x => `<a class="go-l ${x.k}" href="${esc(x.u)}" target="_blank" rel="noopener"><b>${esc(x.t)}</b>${x.sub ? `<small>${x.sub}</small>` : ''}<span>${I.ext}</span></a>`).join('')}</div>` : ''; };
 
+
+/* ---------- 구매처와 가격 ---------- */
+const PSHOP = [['oliveyoung.co.kr|oy.run', '올리브영'], ['musinsa.com|musinsa.onelink.me', '무신사'], ['zigzag.kr', '지그재그'], ['coupang.com|coupa.ng', '쿠팡'], ['kurly.com', '컬리'], ['a-bly.com', '에이블리'], ['naver.com|naver.me', '네이버'], ['29cm.co.kr', '29CM'], ['wconcept.co.kr', 'W컨셉'], ['11st.co.kr', '11번가'], ['gmarket.co.kr', 'G마켓']];
+const PSHOP_CHIPS = ['올리브영', '무신사', '지그재그', '쿠팡', '에이블리', '네이버', '매장', '기타'];
+function shopLabel(url) {
+  let h = ''; try { h = new URL(url).hostname.replace(/^(www|m)\./, ''); } catch { return ''; }
+  const f = PSHOP.find(([re]) => re.split('|').some(d => h === d || h.endsWith('.' + d)));
+  if (f) return f[1];
+  const off = Object.entries(OFFICIAL).find(([, d]) => h === d || h.endsWith('.' + d));
+  if (off) return off[0] + ' 공식몰';
+  if (/clubclio/.test(h)) return '클리오 공식몰';
+  if (/amusemakeup/.test(h)) return '어뮤즈 공식몰';
+  return h;
+}
+const PSEARCH = {
+  '올리브영': q => 'https://www.oliveyoung.co.kr/store/search/getSearchMain.do?query=' + encodeURIComponent(q),
+  '무신사': q => 'https://www.musinsa.com/search/goods?keyword=' + encodeURIComponent(q),
+  '지그재그': q => 'https://zigzag.kr/search?keyword=' + encodeURIComponent(q),
+  '쿠팡': q => 'https://www.coupang.com/np/search?q=' + encodeURIComponent(q)
+};
+const dayOf = t => { const d = typeof t === 'string' ? new Date(t + 'T00:00:00') : new Date(t); return isNaN(d) ? '' : md(d); };
+function catOf(r) { try { return catByUrl(r.url) || catByUrl(r.imgUrl) || catFind(r.brand, r.name); } catch { return null; } }
+function priceRows(r) {
+  const rows = [], it = catOf(r);
+  if (it && it.p) rows.push({ s: it.b + ' 공식몰', p: +it.p, note: dayOf(CATALOG.date) + ' 공식몰 판매가', t: new Date(CATALOG.date + 'T00:00:00').getTime(), u: it.u, off: true });
+  if (r.price) {
+    const n = String(r.priceNote || ''), official = /공식몰/.test(n);
+    if (!(official && it)) {
+      const s0 = official ? (n.split(' 공식몰')[0] + ' 공식몰') : (shopLabel(r.url) || r.shop || '');
+      const how = official ? '공식몰 판매가' : /공유/.test(n) ? '공유 문구' : /페이지/.test(n) ? '상품 페이지' : '직접 적음';
+      rows.push({ s: s0 || '내가 적은 가격', p: +r.price, note: dayOf(r.createdAt) + ' ' + how, t: r.createdAt || 0, u: r.url || (official ? r.imgUrl : ''), off: official });
+    }
+  }
+  (r.prices || []).forEach((x, i) => rows.push({ s: x.s, p: +x.p, note: dayOf(x.t) + ' ' + (x.src === 'share' ? '공유 문구' : '직접 적음'), t: x.t, u: x.u || '', mine: i }));
+  // 같은 쇼핑몰은 최근 것만
+  const by = new Map(); rows.forEach(x => { const k = x.s; if (!by.has(k) || (by.get(k).t || 0) <= (x.t || 0)) by.set(k, x); });
+  return [...by.values()].filter(x => x.p > 0).sort((a, b) => a.p - b.p);
+}
+function priceSec(r) {
+  const rows = priceRows(r), lo = rows.length > 1 ? rows[0].p : 0, q = [r.brand, r.name].filter(Boolean).join(' ');
+  const has = new Set(rows.map(x => x.s));
+  if (r.url && !rows.some(x => x.u === r.url)) { const sl = shopLabel(r.url); if (sl && !has.has(sl)) { rows.push({ s: sl, p: 0, note: '가격 미확인', u: r.url }); has.add(sl); } }
+  const search = q ? Object.keys(PSEARCH).filter(k => !has.has(k)) : [];
+  const row = x => { const tag = x.u ? 'a' : 'div', at = x.u ? ` href="${esc(x.u)}" target="_blank" rel="noopener"` : '';
+    return `<div class="pr-row${lo && x.p === lo ? ' lo' : ''}"><${tag} class="pr-main"${at}><span class="pr-l"><b>${esc(x.s)}${lo && x.p === lo ? '<em>가장 저렴</em>' : ''}</b><small>${esc(x.note)}</small></span><span class="pr-p">${x.p ? won(x.p) : '<span class="muted">-</span>'}</span>${x.u ? `<span class="pr-go">${I.ext}</span>` : ''}</${tag}>${x.mine != null ? `<button class="pr-del" data-act="price-del" data-id="${esc(r.id)}" data-i="${x.mine}" aria-label="이 가격 지우기">×</button>` : ''}</div>`; };
+  return `<div class="sec pr-sec"><div class="sec-h"><h2>구매처와 가격</h2><button class="more" data-act="price-add" data-id="${esc(r.id)}">가격 추가</button></div>
+    ${rows.length ? `<div class="pr-list">${rows.map(row).join('')}</div><p class="pr-hint">확인한 날의 가격이에요. 지금 가격은 쇼핑몰에서 확인해 주세요.</p>` : `<p class="pr-empty">아직 아는 가격이 없어요. 다른 쇼핑몰에서 공유한 문구를 넣으면 가격을 모아서 비교해 줄게요.</p>`}
+    ${search.length ? `<p class="pr-sub">다른 곳에서 찾아보기</p><div class="pr-search">${search.map(k => `<a class="chip sm" href="${esc(PSEARCH[k](q))}" target="_blank" rel="noopener">${k}<span class="pr-go">${I.ext}</span></a>`).join('')}</div>` : ''}</div>`;
+}
+let PA = null;
+function priceSheet() {
+  const v = PA; if (!v) return;
+  openSheet(`<h3>다른 쇼핑몰 가격 추가</h3><p class="sd">쇼핑몰 앱에서 공유한 문구나 링크를 붙여 넣으면 쇼핑몰과 가격을 찾아 줘요. 매장에서 본 가격은 직접 적어 주세요.</p>
+    <label class="pa-f"><span>공유 문구나 링크</span><textarea id="paText" rows="3" placeholder="공유 문구를 붙여 넣어 주세요">${esc(v.text)}</textarea></label>
+    <p class="pa-found" id="paFound"${v.found ? '' : ' hidden'}>${esc(v.found)}</p>
+    <div class="pa-f"><span>쇼핑몰</span><div class="chips" id="paChips">${paChips()}</div></div>
+    <label class="pa-f"><span>가격</span><input id="paPrice" inputmode="numeric" placeholder="예: 9,600" value="${v.p ? Number(v.p).toLocaleString('ko-KR') : ''}"></label>
+    <div class="empty-btns sheet-btns"><button class="btn rose" data-act="pa-save">추가하기</button><button class="btn line" data-act="sheet-close">닫기</button></div>`, () => { PA = null; });
+}
+function paChips() { const v = PA; return PSHOP_CHIPS.map(k => `<button class="chip sm${v.s === k ? ' on' : ''}" data-act="pa-shop" data-s="${k}">${k}</button>`).join('') + (v.s && !PSHOP_CHIPS.includes(v.s) ? `<button class="chip sm on" data-act="pa-shop" data-s="${esc(v.s)}">${esc(v.s)}</button>` : ''); }
+function paParts() {
+  const v = PA; if (!v) return; const f = $('#paFound'), c = $('#paChips'), p = $('#paPrice');
+  if (f) { f.textContent = v.found || ''; f.hidden = !v.found; }
+  if (c) c.innerHTML = paChips();
+  if (p && !v.priceEdited) p.value = v.p ? Number(v.p).toLocaleString('ko-KR') : '';
+}
+function paRead() {
+  const v = PA; if (!v) return; const t = ($('#paText') || {}).value || ''; v.text = t;
+  const pr = ($('#paPrice') || {}).value; if (pr != null) v.p = +String(pr).replace(/\D/g, '') || 0;
+}
+document.addEventListener('input', e => {
+  if (!PA) return;
+  if (e.target.id === 'paPrice') { const n = e.target.value.replace(/\D/g, ''); e.target.value = n ? Number(n).toLocaleString('ko-KR') : ''; PA.p = +n || 0; PA.priceEdited = true; return; }
+  if (e.target.id !== 'paText') return;
+  const t = e.target.value; PA.text = t;
+  const lk = (t.match(/https?:\/\/[^\s<>"']+/i) || [])[0] || '', sh = parseShare(t), r = R(PA.id);
+  if (lk) { PA.u = lk; const sl = shopLabel(lk); if (sl) PA.s = sl; } else PA.u = '';
+  if (sh && sh.price && !PA.priceEdited) PA.p = sh.price;
+  PA.src = sh && sh.price ? 'share' : 'manual';
+  let found = '';
+  if (sh && sh.name) { const same = r && (catFold(r.name).includes(catFold(sh.name)) || catFold(sh.name).includes(catFold(r.name)) || (catFind(sh.brand || r.brand, sh.name) || {}).n === r.name);
+    found = (same ? '' : '다른 제품 같아요. 확인해 주세요 · ') + [sh.brand, sh.name].filter(Boolean).join(' ') + (sh.price ? ' · ' + won(sh.price) : ' · 가격은 문구에 없어요'); }
+  else if (lk) found = '링크만 있어요. 가격은 직접 적어 주세요.';
+  PA.found = found;
+  paParts();
+});
+
 /* ---------- 온보딩 · 홈 빈 화면 그래픽 ---------- */
 const OB_KEY = 'pouch.ob.v2';
 const obSeen = () => { try { return !!localStorage.getItem(OB_KEY); } catch { return true; } };
@@ -1900,7 +1987,8 @@ VIEWS.item = id => {
     <div class="d-head"><p class="d-brand">${esc(r.brand || (r.linkOnly ? r.shop : '브랜드'))}</p><h2 class="d-name">${esc(r.name)}</h2>
       ${r.shade || r.pal ? `<p class="d-shade">${swatch(r, 'lg')}${esc(r.shade)}${r.pal ? ` <span class="bd hold">${panStat(r).n}구 팔레트</span>` : ''}</p>` : ''}
       <p class="d-price">${r.price ? won(r.price) : '<span class="muted" style="font-size:16px;font-weight:500">가격 정보 없음</span>'}${r.listPrice && r.price && r.listPrice > r.price ? `<s>${won(r.listPrice)}</s>` : ''}</p>${r.price && r.priceNote ? `<small class="price-origin">${esc(r.priceNote)}</small>` : ''}
-      <p class="d-src"><span>${esc(drawerOf(r) ? drawerOf(r).name : '서랍 없음')} · ${md(r.createdAt)} 담음</span></p>${goLinks(r)}</div>
+      <p class="d-src"><span>${esc(drawerOf(r) ? drawerOf(r).name : '서랍 없음')} · ${md(r.createdAt)} 담음</span></p></div>
+    ${priceSec(r)}
     ${trashKind(r) ? `<div class="sec"><div class="msg err"><b>${r.failed ? '샀는데 실패한 제품이에요 · 휴지통에 있어요' : '패스한 제품이에요 · 기록은 그대로 남겨 둬요'}</b>${esc(whyText(r) || '이유를 남기지 않았어요')}<div class="btn-row"><button class="btn line sm" data-act="why" data-id="${esc(r.id)}" data-k="${r.failed ? 'fail' : 'pass'}">${whyText(r) ? '이유 고치기' : '이유 남기기'}</button><button class="btn line sm" data-act="restore" data-id="${esc(r.id)}">${r.failed ? '실패 표시 취소' : '다시 고민하기'}</button></div></div></div>` : ''}
     <div class="sec"><div class="stepper">${STAGES.map(([k, t], i) => `<div class="${i <= idx ? 'done' : ''}${i === idx ? ' now' : ''}"><i>${i < idx || st === 'bought' ? '✓' : i + 1}</i>${t}</div>`).join('')}</div></div>
     ${r.bought ? `<div class="sec"><div class="msg info bought-box"><b>${ymd(r.boughtAt)} 구매했어요${r.paid ? ` · ${won(r.paid)}` : ''}</b><button class="link" style="padding:0" data-act="unbought" data-id="${esc(r.id)}">구매 완료 취소</button>${r.failed ? '' : `<div class="btn-row"><button class="btn line sm" data-act="why" data-id="${esc(r.id)}" data-k="fail">써보니 실패했어요</button></div>`}</div></div>`
@@ -2353,6 +2441,17 @@ function onboard() {
   window._obDraw = draw; openSheet(draw());
 }
 const ACT = {
+  'price-add': el => { PA = { id: el.dataset.id, text: '', s: '', p: 0, u: '', src: 'manual', found: '' }; priceSheet(); setTimeout(() => { const t = $('#paText'); t && t.focus(); }, 80); },
+  'pa-shop': el => { if (!PA) return; PA.s = el.dataset.s; paParts(); },
+  'pa-save': () => {
+    paRead(); const v = PA; if (!v) return;
+    if (!v.s) return toast('쇼핑몰을 골라 주세요');
+    if (!v.p) return toast('가격을 적어 주세요');
+    const id = v.id, row = { s: v.s, p: v.p, t: Date.now(), src: v.src === 'share' && !v.priceEdited ? 'share' : 'manual', u: v.u || '' };
+    patch(id, r => ({ ...r, prices: [...(r.prices || []).filter(x => x.s !== row.s), row] }));
+    closeSheet(); rerender(); toast(row.s + ' 가격을 추가했어요');
+  },
+  'price-del': el => { const i = +el.dataset.i; patch(el.dataset.id, r => ({ ...r, prices: (r.prices || []).filter((_, k) => k !== i) })); rerender(); toast('가격을 지웠어요'); },
   go: el => go(el.dataset.h), back: () => { const rt = route(); if (rt.name === 'add' && A && (A.step === 'pick' || A.step === 'loading' || A.step === 'preview')) { A.seq++; A.step = 'input'; return rerender(); } back(); }, 'sheet-close': () => closeSheet(),
   'confirm-yes': () => { const f = confirmFn; confirmFn = null; closeSheet(); f && f(); },
   open: el => { const box = el.closest('.grid') || el.closest('.rp-list') || el.closest('.sec') || el.closest('.wrap'); ui.nav = box ? [...new Set([...box.querySelectorAll('[data-act="open"][data-id]')].map(x => x.dataset.id))] : []; go('#/item/' + el.dataset.id); },
@@ -3428,6 +3527,33 @@ body.ob-open{overflow:hidden}
 
 .my-h{gap:10px}.lang-sw{margin-left:auto;font-size:12px;font-weight:800;color:var(--ink);border:1.5px solid var(--line2);border-radius:999px;padding:5px 12px;background:#fff}
 .my-h .lang-sw + *{margin-left:0}
+
+/* 구매처와 가격 */
+.pr-sec{padding-top:8px}
+.pr-list{background:var(--surface);border-radius:16px;padding:4px}
+.pr-row{display:flex;align-items:center;gap:4px;background:#fff;border-radius:12px}
+.pr-row+.pr-row{margin-top:4px}
+.pr-main{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:12px 14px;color:var(--ink);text-decoration:none}
+.pr-l{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.pr-l b{font-size:15px;font-weight:600;display:flex;align-items:center;gap:6px}
+.pr-l em{font-style:normal;font-size:11px;font-weight:700;color:var(--orange);background:var(--orange-soft);border-radius:999px;padding:2px 7px}
+.pr-l small{font-size:12px;color:var(--sub)}
+.pr-p{font-size:16px;font-weight:700;white-space:nowrap}
+.pr-row.lo .pr-p{color:var(--orange)}
+.pr-go{display:inline-flex;width:16px;height:16px;color:var(--sub);flex:none}
+.pr-go svg{width:16px;height:16px}
+.pr-del{width:36px;height:36px;margin-right:4px;border:0;background:none;color:var(--sub);font-size:20px;flex:none}
+.pr-hint{font-size:12px;color:var(--sub);margin-top:8px}
+.pr-empty{font-size:14px;color:var(--ink2);background:var(--surface);border-radius:16px;padding:14px;line-height:1.5}
+.pr-sub{font-size:13px;font-weight:600;color:var(--ink2);margin:16px 0 8px}
+.pr-search{display:flex;flex-wrap:wrap;gap:8px}
+.pr-search .chip{display:inline-flex;align-items:center;gap:4px;text-decoration:none}
+.pr-search .pr-go{width:14px;height:14px}.pr-search .pr-go svg{width:14px;height:14px}
+.pa-f{display:flex;flex-direction:column;gap:4px;margin-top:16px}
+.pa-f>span{font-size:13px;font-weight:600;color:var(--ink2)}
+.pa-f textarea,.pa-f input{font:inherit;font-size:16px;font-weight:500;border:1px solid var(--line2);border-radius:12px;padding:12px 14px;background:#fff;color:var(--ink);resize:none}
+.pa-f textarea::placeholder,.pa-f input::placeholder{font-weight:400;color:var(--sub)}
+.pa-found{font-size:13px;color:var(--ink2);background:var(--surface);border-radius:12px;padding:10px 12px;margin-top:8px}
 </style>
 <script>(() => {
   let OB = null;
