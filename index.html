@@ -1568,7 +1568,7 @@ function catFind(brand, q) {
   if (top.sc >= (b ? 60 : 85) && !(list[1] && list[1].sc === top.sc && !b)) return top.x;
   return null;
 }
-const catByUrl = url => { const u = String(url || '').split('#')[0]; const no = (u.match(/product_no=(\d+)|\/product\/[^/]+\/(\d+)\/|goodsView\/(\d+)/) || []).slice(1).find(Boolean); if (!no) return null; let host = ''; try { host = new URL(u).hostname.replace(/^(www|m)\./, ''); } catch { return null; } return CATALOG.items.find(x => x.u.includes(host) && (x.u.endsWith('=' + no) || x.u.endsWith('/' + no) || (x.a || []).includes(no))) || null; };
+const catByUrl = url => { const u = String(url || '').split('#')[0]; const no = (u.match(/product_no=(\d+)|\/product\/[^/]+\/(\d+)\/|goodsView\/(\d+)|pdNo=(\d+)/) || []).slice(1).find(Boolean); if (!no) return null; let host = ''; try { host = new URL(u).hostname.replace(/^(www|m)\./, ''); } catch { return null; } return CATALOG.items.find(x => x.u.includes(host) && (x.u.endsWith('=' + no) || x.u.endsWith('/' + no) || (x.a || []).includes(no))) || null; };
 function catShade(item, shade) {
   const t = String(shade || '').trim(); if (!t) return '';
   const f = catFold(t), code = (t.match(/^#?\s*([a-z]{0,3}\d{1,3}(?:\.\d)?)/i) || [])[1];
@@ -1579,11 +1579,12 @@ function catShade(item, shade) {
 function catApply(v, item, opt = {}) {
   if (!v || !item) return;
   v.brand = item.b; v.name = item.n; v.catItem = item.u;
-  v.colors = item.k.map(([label, img, hex]) => ({ label, img: img || '', hex: hex || '' })); v.colorSource = item.b + ' 공식몰 · ' + CATALOG.date + ' 확인'; v.multi = false;
+  v.colors = item.k.map(([label, img, hex]) => ({ label, img: img || '', hex: hex || '' })); v.colorSource = (item.s || item.b + ' 공식몰') + ' · ' + dayOf(item.d || CATALOG.date) + ' 확인'; v.multi = false;
   const sh = catShade(item, v.shade); if (sh) { v.shade = sh; v.autoShade = true; }
-  { const lv = liveOf(item), pp = lv ? lv.p : item.p, dd = lv ? lv.d : CATALOG.date; if (pp && !liveGone(item) && !v.priceEdited && (!v.price || v.autoOfficial || opt.preferDb)) { v.price = String(pp); v.priceNote = item.b + ' 공식몰 판매가 · ' + dayOf(dd) + ' 확인'; v.autoOfficial = true; } }
-  if (!v.myImg && item.i && (!v.img || opt.preferDb)) { v.img = item.i; v.imgFrom = item.b + ' 공식몰'; v.imgUrl = item.u; }
+  { const lv = liveOf(item), pp = lv ? lv.p : item.p, dd = lv ? lv.d : (item.d || CATALOG.date); if (pp && !liveGone(item) && !v.priceEdited && (!v.price || v.autoOfficial || opt.preferDb)) { v.price = String(pp); v.priceNote = (item.s || item.b + ' 공식몰') + ' 판매가 · ' + dayOf(dd) + ' 확인'; v.autoOfficial = true; } }
+  if (!v.myImg && item.i && (!v.img || opt.preferDb)) { v.img = item.i; v.imgFrom = item.s || item.b + ' 공식몰'; v.imgUrl = item.u; }
   if (!v.cat || v.cat === '기타') v.cat = item.c;
+  { const no = (String(v.url || '').match(/pdNo=(\d+)/) || [])[1], kk = no && item.k.find(c => c[3] === no); if (kk && !v.shade) { v.shade = kk[0]; v.autoShade = true; if (kk[1] && !v.myImg) { v.img = kk[1]; v.imgUrl = v.url; } } }
   v.got = true; v.fromCatalog = true;
 }
 const STORE_PICKS = [{"brand":"클리오","name":"크리스탈 글램 틴트","url":"https://clubclio.co.kr/shop/goodsView/0000004462","img":"https://clubclio.co.kr/data/mall_data/images/product/00/00/00/44/62/m.gif"},{"brand":"클리오","name":"[NEW/풍년다방] 프로 아이 팔레트 에어 [증정] 섀도우 브러쉬","url":"https://clubclio.co.kr/shop/goodsView/0000004563","img":"https://clubclio.co.kr/data/mall_data/images/product/00/00/00/45/63/m.gif?v=1795570966"},{"brand":"클리오","name":"[2EA/풍년다방] 크리스탈 글램틴트 [증정] 글램틴트 미니","url":"https://clubclio.co.kr/shop/goodsView/0000006141","img":"https://clubclio.co.kr/data/mall_data/images/product/00/00/00/61/41/m.gif?v=1794964566"},{"brand":"클리오","name":"[밀착커버] 킬커버 파운웨어 쿠션 기획세트 [본품+리필]","url":"https://clubclio.co.kr/shop/goodsView/0000006670","img":"https://clubclio.co.kr/data/mall_data/images/product/00/00/00/66/70/m.gif?v=1795743145"},{"brand":"페리페라","name":"[2EA/NEW컬러] 잉크 글래스팅 립글로스","url":"https://clubclio.co.kr/shop/goodsView/0000005048","img":"https://clubclio.co.kr/data/mall_data/images/product/00/00/00/50/48/m.gif?v=1794183091"},{"brand":"페리페라","name":"[NEW컬러/키링틴트] 무드 글로이 틴트키","url":"https://clubclio.co.kr/shop/goodsView/0000007288","img":"https://clubclio.co.kr/data/mall_data/images/product/00/00/00/72/88/m.gif?v=1794181983"},{"brand":"페리페라","name":"[NEW/CU콜라보] 잉크 포켓 섀도우 팔레트","url":"https://clubclio.co.kr/shop/goodsView/0000005408","img":"https://clubclio.co.kr/data/mall_data/images/product/00/00/00/54/08/m.gif?v=1793946358"}];
@@ -1593,7 +1594,7 @@ function pageColors(h,ld,url){const out=[],seen=new Set();function add(label,img
  for(const p of [].concat(ld?.hasVariant||[])){if(typeof p?.color==='string')add(p.color,typeof p.image==='string'?p.image:'');}if(ld?.color)for(const s of [].concat(ld.color))if(typeof s==='string')add(s,'');
  for(const block of h.matchAll(/<select\b([^>]+)>([\s\S]*?)<\/select>/gi)){if(!/(?:option_title|aria-label|title|name)=["'][^"']*(?:color|colour|색상|컬러|호수)/i.test(block[1]))continue;for(const m of block[2].matchAll(/<option\b[^>]*>([^<>]+)<\/option>/gi))add(m[1],'');}return out;}
 function checkedDay(){return new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'});}
-function optionUI(v){return (v.colors?.length?`<button class="opt-open" type="button" data-act="palette-open">공식 컬러 ${v.colors.length}종 보기 ${I.chev}</button>`:'');}
+function optionUI(v){return (v.colors?.length?`<button class="opt-open" type="button" data-act="palette-open">${/다이소/.test(v.colorSource || '') ? '' : '공식 '}컬러 ${v.colors.length}종 보기 ${I.chev}</button>`:'');}
 function paintOptions(v){if(A?.pv!==v)return;const p=$('[data-in="pv"][data-k="price"]'),hint=$('#pvPriceHint'),btn=$('#pvPalette');if(p&&document.activeElement!==p)p.value=v.price||'';if(hint)hint.textContent=v.priceNote||'';if(btn)btn.innerHTML=optionUI(v);}
 function applyOptions(v,d,source,date){if(!d)return;if(d.colors?.length){v.colors=d.colors;v.colorSource=source;v.multi=!!d.multi;}if(d.price>0&&!v.priceEdited&&(!v.price||v.autoOfficial)){v.price=String(d.price);v.priceNote=source+' 판매가 · '+date+' 확인';v.autoOfficial=true;}paintOptions(v);}
 function clearProductFacts(v){v.optionSeq=(v.optionSeq||0)+1;v.colors=[];v.colorSource='';if(v.autoOfficial){v.price='';v.priceNote='';v.autoOfficial=false;}if(v.autoShade){v.shade='';v.autoShade=false;const i=$('[data-in="pv"][data-k="shade"]');if(i)i.value='';}paintOptions(v);}
@@ -1682,8 +1683,8 @@ const goLinks = r => { const L = shopLinks(r); return L.length ? `<div class="go
 
 
 /* ---------- 구매처와 가격 ---------- */
-const PSHOP = [['oliveyoung.co.kr|oy.run', '올리브영'], ['musinsa.com|musinsa.onelink.me', '무신사'], ['zigzag.kr', '지그재그'], ['coupang.com|coupa.ng', '쿠팡'], ['kurly.com', '컬리'], ['a-bly.com', '에이블리'], ['naver.com|naver.me', '네이버'], ['29cm.co.kr', '29CM'], ['wconcept.co.kr', 'W컨셉'], ['11st.co.kr', '11번가'], ['gmarket.co.kr', 'G마켓']];
-const PSHOP_CHIPS = ['올리브영', '무신사', '지그재그', '쿠팡', '에이블리', '네이버', '매장', '기타'];
+const PSHOP = [['oliveyoung.co.kr|oy.run', '올리브영'], ['musinsa.com|musinsa.onelink.me', '무신사'], ['zigzag.kr', '지그재그'], ['coupang.com|coupa.ng', '쿠팡'], ['kurly.com', '컬리'], ['a-bly.com', '에이블리'], ['naver.com|naver.me', '네이버'], ['29cm.co.kr', '29CM'], ['wconcept.co.kr', 'W컨셉'], ['11st.co.kr', '11번가'], ['gmarket.co.kr', 'G마켓'], ['daisomall.co.kr', '다이소몰']];
+const PSHOP_CHIPS = ['올리브영', '무신사', '지그재그', '쿠팡', '에이블리', '네이버', '다이소몰', '매장', '기타'];
 function shopLabel(url) {
   let h = ''; try { h = new URL(url).hostname.replace(/^(www|m)\./, ''); } catch { return ''; }
   const f = PSHOP.find(([re]) => re.split('|').some(d => h === d || h.endsWith('.' + d)));
@@ -1703,13 +1704,18 @@ const PSEARCH = {
 const PRICE_SRC = ['https://raw.githubusercontent.com/youjin050420-arch/pouch-prototype/main/data/prices.json', './data/prices.json'];
 let LIVE = null;
 (async () => { for (const u of PRICE_SRC) { try { const r = await fetch(u, { cache: 'no-cache' }); if (r.ok) { const j = await r.json(); if (j && j.items) { LIVE = j; break; } } } catch { } } if (LIVE && ['#/item', '#/add'].some(h => location.hash.startsWith(h))) rerender(); })();
-function liveOf(item) { const x = LIVE && item && LIVE.items[item.u]; return x && (x.st === 'ok' || x.st === 'soldout') && x.p ? x : null; }
+const DAISO_SRC = ['https://raw.githubusercontent.com/youjin050420-arch/pouch-prototype/main/data/daiso.json', './data/daiso.json'];
+(async () => { for (const u of DAISO_SRC) { try { const r = await fetch(u, { cache: 'no-cache' }); if (!r.ok) continue; const j = await r.json(); if (!j || !Array.isArray(j.items)) continue;
+  const have = new Set(CATALOG.items.map(x => x.u)); j.items.forEach(x => { if (x && x.u && x.n && !have.has(x.u)) { CATALOG.items.push(x); if (x.b && !BRANDS.includes(x.b)) BRANDS.push(x.b); } });
+  if (['#/item', '#/add'].some(h => location.hash.startsWith(h))) rerender(); break; } catch { } } })();
+function liveOf(item) { const x = LIVE && item && LIVE.items[item.u]; if (x && (x.st === 'ok' || x.st === 'soldout') && x.p) return x;
+  if (item && item.s && item.p && item.d) { const h = item.h && item.h.length ? item.h : [[item.d, item.p]]; return { st: item.st || 'ok', p: item.p, d: item.d, h, since: h[0][0], lo: Math.min(...h.map(y => y[1])) }; } return null; }
 function liveGone(item) { const x = LIVE && item && LIVE.items[item.u]; return !!(x && x.st === 'gone'); }
 const dayOf = t => { const d = typeof t === 'string' ? new Date(t + 'T00:00:00') : new Date(t); return isNaN(d) ? '' : md(d); };
 function catOf(r) { try { return catByUrl(r.url) || catByUrl(r.imgUrl) || catFind(r.brand, r.name); } catch { return null; } }
 function priceRows(r) {
   const rows = [], it = catOf(r);
-  if (it && !liveGone(it)) { const lv = liveOf(it), p = lv ? lv.p : +it.p, d = lv ? lv.d : CATALOG.date;
+  if (it && !liveGone(it)) { const lv = liveOf(it), p = lv ? lv.p : +it.p, d = lv ? lv.d : (it.d || CATALOG.date), sname = it.s || it.b + ' 공식몰';
     if (p) { const tags = [];
       if (lv) { const h = lv.h || [], n = h.length, prevP = n > 1 ? h[n - 2][1] : 0, chAt = n > 1 ? h[n - 1][0] : '', recent = chAt && (Date.parse(d) - Date.parse(chAt)) <= 7 * 864e5;
         if (recent && prevP > p) tags.push(won(prevP - p) + ' 내렸어요');
@@ -1717,9 +1723,9 @@ function priceRows(r) {
         if (n > 1 && days >= 14 && p === lv.lo) tags.push(dayOf(lv.since) + ' 이후 최저가');
         if (lv.st === 'soldout') tags.push('품절'); }
       const list = lv && lv.l && lv.l > p ? ' · 정가 ' + won(lv.l) : '';
-      rows.push({ s: it.b + ' 공식몰', p, note: dayOf(d) + ' 공식몰 판매가' + list, t: Date.parse(d + 'T00:00:00'), u: it.u, off: true, tags }); } }
+      rows.push({ s: sname, p, note: dayOf(d) + (it.s ? ' 판매가' : ' 공식몰 판매가') + list, t: Date.parse(d + 'T00:00:00'), u: it.u, off: true, tags }); } }
   if (r.price) {
-    const n = String(r.priceNote || ''), official = /공식몰/.test(n);
+    const n = String(r.priceNote || ''), official = /공식몰|^다이소몰 판매가/.test(n);
     if (!(official && it)) {
       const s0 = official ? (n.split(' 공식몰')[0] + ' 공식몰') : (shopLabel(r.url) || r.shop || '');
       const how = official ? '공식몰 판매가' : /공유/.test(n) ? '공유 문구' : /페이지/.test(n) ? '상품 페이지' : '직접 적음';
