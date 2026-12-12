@@ -3706,5 +3706,17 @@ body.ob-open{overflow:hidden}
   for (const f of ['alert', 'confirm', 'prompt']) { const o = window[f]; if (o) window[f] = (msg, ...r) => o.call(window, tr(String(msg ?? '')), ...r); }
 })();
 </script>
+
+<style id="no-frill">
+html body:not(._f1):not(._f2) .stat,html body:not(._f1):not(._f2) .best,html body:not(._f1):not(._f2) .best-im,html body:not(._f1):not(._f2) .frill,html body:not(._f1):not(._f2) .aa-tile,html body:not(._f1):not(._f2) .hk-tile{-webkit-mask:none!important;mask:none!important}
+html body:not(._f1):not(._f2) .stat{border-radius:20px!important;padding:12px!important}
+html body:not(._f1):not(._f2) .stat span{margin:0!important}
+html body:not(._f1):not(._f2) .stat b{margin-left:0!important}
+html body:not(._f1):not(._f2) .best{border-radius:20px!important}
+html body:not(._f1):not(._f2) .best-im{border-radius:14px!important;overflow:hidden}
+html body:not(._f1):not(._f2) .best-im img{border-radius:10px}
+html body:not(._f1):not(._f2) .aa-tile,html body:not(._f1):not(._f2) .hk-tile{border-radius:22px!important}
+html body:not(._f1):not(._f2) .frill{border-radius:20px!important}
+</style>
 </body>
 </html>
