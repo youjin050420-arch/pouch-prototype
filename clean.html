@@ -1352,6 +1352,156 @@ const rowItem = (r, right = '', act = 'open') => `<div class="row" role="button"
   <span class="t"><b>${esc(r.brand)}${r.shade ? ' · ' + esc(r.name) : ''}</b><span>${esc(r.shade || r.name)}</span><small>${r.price ? won(r.price) : '가격 정보 없음'}</small></span>${right ? `<span class="r">${right}</span>` : ''}</div>`;
 const skinText = p => SKIN.map(g => p && p[g.k]).filter(x => x && x !== '잘 모르겠어요').join(' · ');
 
+/* ---------- 파우치 친구: 내 기록 + 피부 정보로만 말하는 친구 (서버·AI 없음) ---------- */
+const BUD_AV = '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#FF4FA3"/><circle cx="11.5" cy="14" r="1.9" fill="#17182B"/><circle cx="20.5" cy="14" r="1.9" fill="#17182B"/><path d="M11.5 19.5c2.6 2.6 6.4 2.6 9 0" fill="none" stroke="#17182B" stroke-width="2" stroke-linecap="round"/><circle cx="8.5" cy="18.5" r="2.2" fill="#FF8FC4"/><circle cx="23.5" cy="18.5" r="2.2" fill="#FF8FC4"/></svg>';
+const budJo = (w, a, b) => { const c = String(w || '').trim().slice(-1).charCodeAt(0); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? a : b; };
+const BUD_WARM = ['코랄', '오렌지', '누드 베이지', '베이지', '브라운', '브릭'], BUD_COOL = ['핑크', '모브', '베리', '라벤더'];
+function budHsl(hex) {
+  const m = String(hex || '').match(/^#?([0-9a-f]{6})$/i); if (!m) return null;
+  const n = parseInt(m[1], 16), r = (n >> 16 & 255) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn; let h = 0, s = 0;
+  if (d) { s = d / (1 - Math.abs(2 * l - 1)); h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360; }
+  return { h, s, l };
+}
+function budFam(r) {
+  if (!r || !['립스틱', '블러셔', '아이섀도'].includes(r.cat) || r.pal) return '';
+  const c = budHsl(r.hex); if (!c || c.s < 0.15 || c.l > 0.92) return '';
+  if (c.l < 0.3) return c.h >= 290 || c.h < 15 ? '베리' : '브라운';
+  if (c.l > 0.8 && (c.h >= 330 || c.h < 15)) return '핑크';
+  if (c.h >= 345 || c.h < 10) return c.s > 0.55 && c.l < 0.6 ? '레드' : '로즈';
+  if (c.h < 25) return c.l >= 0.55 ? '코랄' : c.s > 0.5 ? '레드' : '브릭';
+  if (c.h < 45) return c.s > 0.6 && c.l < 0.75 ? '오렌지' : c.l > 0.6 ? '누드 베이지' : '브라운';
+  if (c.h < 70) return '베이지';
+  if (c.h >= 290) return c.s < 0.35 ? '모브' : '핑크';
+  if (c.h >= 250) return '라벤더';
+  return '';
+}
+const budWarmth = f => BUD_WARM.includes(f) ? 'warm' : BUD_COOL.includes(f) ? 'cool' : f ? 'mid' : '';
+function budFinish(r) {
+  const t = [r.name, r.pros, ...(r.feels || []), ...(r.proTags || [])].join(' ');
+  if (/벨벳|매트|블러|에어리|보송|무스|파우더/.test(t)) return 'matte';
+  if (/글로이|글로스|워터|쥬시|밤|틴티드|오일|듀이|글로우|젤리|글래스|촉촉|윤기/.test(t)) return 'gloss';
+  return '';
+}
+const budCatWord = c => ({ '립스틱': '립', '블러셔': '블러셔', '아이섀도': '섀도우', '파운데이션': '베이스', '컨실러': '컨실러', '아이브로우': '브로우', '아이라이너': '라이너' }[c] || '제품');
+const budTested = r => typeof isTested === 'function' ? isTested(r) : !!r.tested;
+const budLiked = x => !x.failed && x.decision !== 'pass' && (x.bought || x.decision === 'buy' || (budTested(x) && maxScore(x) && score(x) / maxScore(x) >= 0.75));
+const budHo = t => { const m = String(t || '').match(/(1[3-9]|2[0-9])\s*호/) || String(t || '').match(/^\s*[A-Za-z]?(1[3-9]|2[0-9])(?!\d)/); return m ? +m[1] : 0; };
+
+function budStyle(r) {
+  const fam = budFam(r), fin = budFinish(r), cw = budCatWord(r.cat);
+  const mine = records.filter(x => x.id !== r.id && x.cat === r.cat);
+  const failed = mine.find(x => x.failed && fin && budFinish(x) === fin);
+  if (failed) return `전에 ${failed.brand || ''} ${failed.name} 샀다가 실패했잖아. 이것도 ${fin === 'matte' ? '보송한' : '촉촉한'} 제형이라, 이번엔 오래 발라 보고 정하자`;
+  const liked = mine.filter(budLiked);
+  if (fam) {
+    const cnt = {}; liked.forEach(x => { const f = budFam(x); if (f) cnt[f] = (cnt[f] || 0) + 1; });
+    const top = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0];
+    if (top && top[1] >= 2) {
+      if (top[0] === fam) return `마음에 든 ${cw} ${liked.length}개 중에 ${top[1]}개가 ${fam}${budJo(fam, '이었', '였')}어. 이것도 ${fam}${budJo(fam, '이라', '라')} 딱 네 취향일 듯`;
+      return `평소엔 ${top[0]} 쪽을 좋아했잖아. 이건 ${fam}${budJo(fam, '이라', '라')} 새로운 도전이다! 발라 보고 정하자`;
+    }
+  }
+  if (fin) {
+    const same = liked.filter(x => budFinish(x) === fin).length, other = liked.filter(x => budFinish(x) && budFinish(x) !== fin).length;
+    if (same >= 2) return `너 ${fin === 'gloss' ? '촉촉한' : '보송한'} 거 좋아하잖아. 이것도 그쪽이야`;
+    if (other >= 2) return `너 보통 ${fin === 'gloss' ? '보송한' : '촉촉한'} 거 골랐는데 이건 ${fin === 'gloss' ? '촉촉한' : '보송한'} 쪽이야. 느낌 다를 수 있어`;
+  }
+  const tag = (r.proTags || [])[0] || (r.pros && r.pros.length <= 14 ? r.pros : '');
+  if (tag && budTested(r)) return `직접 '${tag}'라고 적었잖아. 그 느낌 기억해 둬`;
+  return '';
+}
+function budWhen(r) {
+  const rt = r.rates || {}, fam = budFam(r), c = budHsl(r.hex), fin = budFinish(r), cons = [r.cons, ...(r.conTags || [])].join(' ');
+  if (/묻어나요/.test(cons)) return '묻어난다고 적었지. 마스크 쓰는 날이나 컵 자주 드는 날은 다른 거 바르자';
+  if (rt.wear === 3) return '지속력 만족이었으니까 수정 화장 못 하는 긴 하루에 챙겨 가';
+  if (rt.wear === 1) return '지속력은 아쉬웠잖아. 잠깐 나가는 날이나 덧바를 수 있는 날에 쓰자';
+  if (fam && c && c.s > 0.6 && ['레드', '오렌지', '핑크'].includes(fam)) return `${fam}${budJo(fam, '이', '가')} 쨍한 편이라 포인트 주고 싶은 날 꺼내 봐`;
+  if ((r.proTags || []).includes('데일리로 딱') || r.pros === '데일리로 딱' || (fam && c && c.s < 0.5 && ['로즈', '누드 베이지', '브라운', '코랄', '베이지', '모브'].includes(fam))) return `튀지 않는 ${fam || '색'}${budJo(fam || '색', '이라', '라')} 학교 갈 때, 출근할 때 매일 바르기 좋아`;
+  if (r.cat === '립스틱' && fin === 'gloss') return '윤기 있는 립이라 생기 주고 싶은 날 좋아';
+  if (r.cat === '립스틱' && fin === 'matte') return '보송한 립이라 차분하게 정리된 느낌 내고 싶은 날 좋아';
+  return '';
+}
+function budSkin(r) {
+  const p = profile || {}, tone = ['웜톤', '쿨톤', '뉴트럴'].includes(p.tone) ? p.tone : '', type = p.type || '';
+  const fam = budFam(r), w = budWarmth(fam), fin = budFinish(r), rt = r.rates || {}, cons = [r.cons, ...(r.conTags || [])].join(' ');
+  const out = [];
+  if (['파운데이션', '컨실러'].includes(r.cat)) {
+    const me = budHo(p.shade), it = budHo(r.shade);
+    if (me && it) out.push(it === me ? `${it}호, 딱 네 호수야. 그래도 턱선에 한 번 대 보고 사자` : it > me ? `너 ${me}호인데 이건 ${it}호라 한 톤 어둡게 보일 수 있어` : `너 ${me}호인데 이건 ${it}호라 한 톤 밝게 뜰 수 있어`);
+  }
+  if (tone && w && rt.color === 3 && ((tone === '웜톤' && w === 'cool') || (tone === '쿨톤' && w === 'warm')))
+    out.push(`${tone}인데 이 ${fam} 발색 만족이었잖아. 너 생각보다 ${w === 'cool' ? '쿨한' : '따뜻한'} 색도 되는 사람이야`);
+  else if (tone && w && rt.color === 1 && ((tone === '웜톤' && w === 'cool') || (tone === '쿨톤' && w === 'warm')))
+    out.push(`발색 별로였던 거, 톤이 안 맞아서일 수도 있어. ${tone}이면 ${tone === '웜톤' ? '코랄이나 누드 베이지' : '로즈나 모브'} 쪽이 나을 거야`);
+  else if (tone && w) {
+    const look = r.cat === '립스틱' ? '입술에 꼭 발라 봐' : '얼굴 가까이 대 보고 정하자';
+    if (tone === '뉴트럴') out.push(`뉴트럴이면 ${fam}${budJo(fam, '도', '도')} 어렵지 않게 소화할 거야`);
+    else if (w === 'mid') out.push(`${fam}${budJo(fam, '은', '는')} 톤을 크게 안 타는 색이라 ${tone}인 너도 무난해`);
+    else if ((tone === '웜톤') === (w === 'warm')) out.push(`${tone}한테 ${fam}${budJo(fam, '은', '는')} 잘 받는 쪽이야. 얼굴이 화사해 보일 거야`);
+    else out.push(`${fam}${budJo(fam, '은', '는')} ${tone}한테 살짝 떠 보일 수 있어. ${look}`);
+  }
+  if (type === '건성' && /각질|건조/.test(cons)) out.push('각질이나 건조함 적어 뒀지. 건성이면 더 잘 보일 수 있어서 보습 먼저 하고 다시 보자');
+  else if (type === '건성' && fin === 'matte') out.push(r.cat === '립스틱' ? '건성이면 보송한 립은 각질이 보일 수 있어. 립밤 얇게 깔고 발라 줘' : '건성이면 보송한 제형은 들뜰 수 있어. 보습 먼저 해 줘');
+  else if (type === '건성' && fin === 'gloss') out.push('건성이라 촉촉한 제형이면 편할 거야');
+  else if (type === '지성' && ['파운데이션', '컨실러'].includes(r.cat)) out.push(fin === 'gloss' ? '지성이면 오후에 번들거릴 수 있어. 파우더 하나 챙겨 가' : fin === 'matte' ? '지성한테 보송한 베이스는 든든하지' : '지성이면 오후 3시쯤 한 번 거울 봐. 무너지는지 보여');
+  else if (type === '복합성' && ['파운데이션', '컨실러'].includes(r.cat)) out.push('복합성이면 T존만 파우더로 살짝 눌러 주면 돼');
+  else if (type === '민감성') out.push('민감성이니까 처음엔 손목 안쪽에 먼저 발라 보고, 괜찮으면 얼굴에 써');
+  return out;
+}
+function budTest(r) {
+  return {
+    '립스틱': '입술에 못 바르면 손가락 끝 안쪽에 발라 봐. 손등보다 입술 색이랑 비슷하대',
+    '블러셔': '손등에 바르고 볼 옆에 대 봐. 얼굴 가까이서 봐야 알아',
+    '아이섀도': '손가락으로 한 번, 브러시로 한 번 발라 봐. 발색이 꽤 달라',
+    '파운데이션': '손등 말고 턱선에 발라서 목이랑 이어지는지 봐',
+    '컨실러': '손등 말고 턱선이나 눈 밑 쪽 색이랑 비교해 봐',
+    '아이브로우': '손등에 긋고 5분 뒤에 문질러 봐. 번지는지 보여',
+    '아이라이너': '손등에 긋고 5분 뒤에 문질러 봐. 번지는지 보여'
+  }[r.cat] || '바르고 바로 한 번, 30분 뒤에 한 번 더 봐. 지속력은 바로 안 보여';
+}
+function buddyTips(r, max = 3) {
+  const tested = budTested(r), skin = budSkin(r), style = budStyle(r), when = budWhen(r), list = [];
+  if (!tested) list.push(['테스트 팁', budTest(r)]);
+  if (style) list.push(['네 스타일', style]);
+  if (when) list.push(['이럴 때', when]);
+  skin.forEach(t => list.push(['네 피부', t]));
+  const order = tested ? ['네 스타일', '이럴 때', '네 피부'] : ['테스트 팁', '네 피부', '네 스타일', '이럴 때'], seen = new Set(), out = [];
+  order.forEach(k => { const x = list.find(y => y[0] === k); if (x) { out.push(x); seen.add(x); } });
+  list.forEach(x => { if (!seen.has(x)) out.push(x); });
+  return out.slice(0, max);
+}
+const budNoSkin = () => !profile || !SKIN.some(g => profile[g.k] && profile[g.k] !== '잘 모르겠어요');
+function buddyCard(r) {
+  if (!r || r.linkOnly) return '';
+  const tips = buddyTips(r);
+  const items = tips.length ? tips : [['처음이지?', '아직 아는 게 별로 없어. 매장에서 발라 보고 기록 남기면 그때 제대로 말해 줄게']];
+  return `<div class="sec"><div class="buddy">
+    <div class="buddy-h"><span class="buddy-av">${BUD_AV}</span><span><b>파우치 친구</b><small>네 기록이랑 피부 정보만 보고 말해</small></span></div>
+    <ul class="buddy-l">${items.map(([k, t]) => `<li><em>${esc(k)}</em><p>${esc(t)}</p></li>`).join('')}</ul>
+    ${budNoSkin() ? `<button class="buddy-ask" data-act="go" data-h="#/my">호수랑 톤 알려 주면 네 피부 기준으로도 말해 줄게 <span aria-hidden="true">›</span></button>` : ''}
+  </div></div>`;
+}
+let BUD_USED = new Set();
+const budPick = r => { const all = buddyTips(r, 6).filter(x => x[0] !== '테스트 팁'), pref = ['네 피부', '이럴 때', '네 스타일'];
+  all.sort((a, b) => pref.indexOf(a[0]) - pref.indexOf(b[0])); const t = all.find(x => !BUD_USED.has(x[1])); if (t) BUD_USED.add(t[1]); return t; };
+function buddyLine(r) {
+  const t = budPick(r);
+  return t ? `<p class="buddy-one"><span class="buddy-av">${BUD_AV}</span><span>${esc(t[1])}</span></p>` : '';
+}
+function buddyReport(top, tested) {
+  if (!top) return '';
+  const n = (tested || []).length, name = `${top.brand ? top.brand + ' ' : ''}${top.shade || top.name}`;
+  BUD_USED = new Set(); const why = budPick(top);
+  const ties = (tested || []).filter(x => x.id !== top.id && score(x) === score(top) && score(x) > 0);
+  const lines = [`${n}개 발라 보느라 고생했어! 1등은 ${name}${budJo(name, '이야', '야')}.`];
+  if (why) lines.push(why[1]);
+  if (ties.length) { const t = ties[0], tn = t.shade || t.name; lines.push(`근데 ${tn}${budJo(tn, '이랑', '랑')} 점수가 똑같아. 고민되면 둘 다 한 번 더 발라 보자`); }
+  return `<div class="buddy buddy-rp"><div class="buddy-h"><span class="buddy-av">${BUD_AV}</span><span><b>파우치 친구 총평</b><small>네 기록이랑 피부 정보만 보고 말해</small></span></div>
+    <ul class="buddy-l">${lines.map(t => `<li><p>${esc(t)}</p></li>`).join('')}</ul></div>`;
+}
+
+
 /* ---------- 피드백 반영: 공용 도우미 ---------- */
 /* 웹 컬러 대비 느낌 (밝기 · 색감 · 맑기) */
 const SHIFT_L = [[-1, '더 연해요'], [1, '더 진해요']];
@@ -1455,6 +1605,7 @@ function rpItem(r, i, gl) {
     <div class="row" style="cursor:pointer" data-act="open" data-id="${esc(r.id)}"><span class="rp-n${i === 0 ? ' top' : ''}">${i + 1}</span><span class="th">${imgTag(r)}${r.shade ? swatch(r) : ''}</span>
       <span class="t"><b>${esc(r.brand)}${r.shade ? ' · ' + esc(r.name) : ''}</b><span>${esc(r.shade || r.name)}</span><small>${r.price ? won(r.price) : '가격 정보 없음'} · 만족 ${score(r)}/${maxScore(r)}</small></span>${rpDec(r)}</div>
     ${plus.length || minus.length ? `<div class="rp-why">${plus.map(t => `<span class="p">+ ${esc(t)}</span>`).join('')}${minus.map(t => `<span class="m">− ${esc(t)}</span>`).join('')}</div>` : '<p class="xs muted" style="margin:8px 0 0">아직 다른 후보와 차이가 없어요</p>'}
+    ${buddyLine(r)}
     <div class="dec">${Object.entries(DEC).map(([k, v]) => `<button class="${k}${r.decision === k ? ' on' : ''}" data-act="dec" data-id="${esc(r.id)}" data-d="${k}">${v}</button>`).join('')}</div></div>`;
 }
 function rpSection(rank, groups) {
@@ -2074,6 +2225,7 @@ VIEWS.item = id => {
       ${r.shade || r.pal ? `<p class="d-shade">${swatch(r, 'lg')}${esc(r.shade)}${r.pal ? ` <span class="bd hold">${panStat(r).n}구 팔레트</span>` : ''}</p>` : ''}
       <p class="d-price">${r.price ? won(r.price) : '<span class="muted" style="font-size:16px;font-weight:500">가격 정보 없음</span>'}${r.listPrice && r.price && r.listPrice > r.price ? `<s>${won(r.listPrice)}</s>` : ''}</p>${r.price && r.priceNote ? `<small class="price-origin">${esc(r.priceNote)}</small>` : ''}
       <p class="d-src"><span>${esc(drawerOf(r) ? drawerOf(r).name : '서랍 없음')} · ${md(r.createdAt)} 담음</span></p></div>
+    ${buddyCard(r)}
     ${priceSec(r)}
     ${trashKind(r) ? `<div class="sec"><div class="msg err"><b>${r.failed ? '샀는데 실패한 제품이에요 · 휴지통에 있어요' : '패스한 제품이에요 · 기록은 그대로 남겨 둬요'}</b>${esc(whyText(r) || '이유를 남기지 않았어요')}<div class="btn-row"><button class="btn line sm" data-act="why" data-id="${esc(r.id)}" data-k="${r.failed ? 'fail' : 'pass'}">${whyText(r) ? '이유 고치기' : '이유 남기기'}</button><button class="btn line sm" data-act="restore" data-id="${esc(r.id)}">${r.failed ? '실패 표시 취소' : '다시 고민하기'}</button></div></div></div>` : ''}
     <div class="sec"><div class="stepper">${STAGES.map(([k, t], i) => `<div class="${i <= idx ? 'done' : ''}${i === idx ? ' now' : ''}"><i>${i < idx || st === 'bought' ? '✓' : i + 1}</i>${t}</div>`).join('')}</div></div>
@@ -2413,7 +2565,7 @@ VIEWS.report = did => {
     <div class="wrap" style="padding-top:12px"><p class="small" style="font-weight:700;color:var(--rose-d)">${sess ? '오늘 테스트 끝' : '지금까지의 결과'} · ${ymd(Date.now())}</p>
       <h2 style="font-size:22px;font-weight:800;letter-spacing:-.6px;margin-top:2px">${esc(d.name)}</h2>
       <p class="rp-meta"><span>테스트 <b>${tested.length}</b></span><span>${sess ? '매장에 없음' : '테스트 전'} <b>${none.length}</b></span><span>마음에 안 듦 <b>${dis.length}</b></span></p>
-      ${top ? bestCard(top, why(top))
+      ${top ? bestCard(top, why(top)) + buddyReport(top, tested)
  : `<div class="msg" style="margin-top:16px"><b>아직 테스트한 제품이 없어요</b>찜한 제품을 매장에서 테스트해 보세요.</div>`}
       ${rank.length ? rpSection(rank, groups) : ''}
       ${none.length ? `<div class="sec" style="padding:24px 0 0"><div class="sec-h"><h2>${sess ? '매장에 없었던 제품' : '아직 테스트 안 한 제품'} <span class="muted" style="font-size:15px">${none.length}</span></h2></div><p class="small muted" style="margin:-6px 0 4px">찜에 그대로 남아 있어요.</p>${none.map(r => rowItem(r)).join('')}</div>` : ''}
@@ -3785,6 +3937,23 @@ html body:not(._f1):not(._f2) .best-im img{border-radius:10px}
 html body:not(._f1):not(._f2) .aa-tile,html body:not(._f1):not(._f2) .hk-tile{border-radius:22px!important}
 html body:not(._f1):not(._f2) .frill{border-radius:20px!important}
 </style>
+<style id="buddy">
+.buddy{background:var(--pink-soft,#FFEAF4);border-radius:16px;padding:16px}
+.buddy-rp{margin-top:12px}
+.buddy-h{display:flex;align-items:center;gap:10px}
+.buddy-h b{display:block;font-size:15px;font-weight:800;letter-spacing:-.3px;color:var(--ink)}
+.buddy-h small{display:block;font-size:12px;color:var(--sub);margin-top:1px}
+.buddy-av{flex:none;width:32px;height:32px;display:block}
+.buddy-av svg{width:100%;height:100%;display:block}
+.buddy-l{list-style:none;margin:12px 0 0;padding:0 0 0 42px;display:flex;flex-direction:column;gap:6px}
+.buddy-l li{background:#fff;border-radius:4px 16px 16px 16px;padding:10px 12px}
+.buddy-l em{display:block;font-style:normal;font-size:12px;font-weight:700;color:var(--rose-d,#E8338B);margin-bottom:2px}
+.buddy-l p{margin:0;font-size:14px;line-height:1.5;color:var(--ink);word-break:keep-all}
+.buddy-ask{display:block;margin:10px 0 0 42px;padding:0;background:none;border:0;font-size:13px;font-weight:700;color:var(--ink2);text-align:left;cursor:pointer}
+.buddy-one{display:flex;align-items:flex-start;gap:8px;margin:10px 0 0;font-size:13px;line-height:1.5;color:var(--ink2);word-break:keep-all}
+.buddy-one .buddy-av{width:22px;height:22px}
+.buddy-one > span:last-child{background:var(--pink-soft,#FFEAF4);border-radius:4px 12px 12px 12px;padding:7px 10px}
+</style>
 
 <style id="clean-theme">
 :root{
@@ -3900,6 +4069,10 @@ html body:not(._a):not(._b) .best-t em{color:var(--ink)}
 html body:not(._a):not(._b) .best-why li{background:var(--pink-soft)!important;color:var(--pink-t)!important;transform:none!important;font-weight:600!important}
 html body:not(._a):not(._b) .best-sp{display:none!important}
 
+/* 파우치 친구: 흰 카드 + 회색 말풍선 */
+html body:not(._a):not(._b) .buddy{background:#fff!important;border:1px solid var(--line)!important;border-radius:16px}
+html body:not(._a):not(._b) .buddy-l li{background:var(--surface2)!important;border-radius:4px 16px 16px 16px}
+html body:not(._a):not(._b) .buddy-one > span:last-child{background:var(--surface2)!important}
 /* 그림 속 노랑·초록·남색을 4색 + 검정으로 */
 html body:not(._a):not(._b) [fill="#283750"],html body:not(._a):not(._b) [fill="#17182B"]{fill:#111}
 html body:not(._a):not(._b) [fill="#FFC83D"],html body:not(._a):not(._b) [fill="#FFC93C"]{fill:var(--orange)}
@@ -4043,6 +4216,9 @@ html body:not(._r1):not(._r2) .best-im img,
 html body:not(._r1):not(._r2) .aa-tile,
 html body:not(._r1):not(._r2) .hk-tile,
 html body:not(._r1):not(._r2) .frill,
+html body:not(._r1):not(._r2) .buddy,
+html body:not(._r1):not(._r2) .buddy-l li,
+html body:not(._r1):not(._r2) .buddy-one > span:last-child,
 html body:not(._r1):not(._r2) .hscroll .dc,
 html body:not(._r1):not(._r2) .dlist .dc,
 html body:not(._r1):not(._r2) .dc .btn.rose,
