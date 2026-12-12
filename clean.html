@@ -4073,6 +4073,21 @@ html body:not(._a):not(._b) .best-sp{display:none!important}
 html body:not(._a):not(._b) .buddy{background:#fff!important;border:1px solid var(--line)!important;border-radius:16px}
 html body:not(._a):not(._b) .buddy-l li{background:var(--surface2)!important;border-radius:4px 16px 16px 16px}
 html body:not(._a):not(._b) .buddy-one > span:last-child{background:var(--surface2)!important}
+/* 제품 나열: 모바일 3열 (뷰카이브처럼 촘촘하게) */
+@media (max-width:899px){
+  html body:not(._a):not(._b) .grid,html body:not(._a):not(._b) .grid.wide{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:20px 8px!important}
+  html body:not(._a):not(._b) .grid .pc-img .bd{left:6px!important;top:6px!important;height:20px!important;padding:0 6px!important;font-size:10px!important}
+  html body:not(._a):not(._b) .grid .pc-img .sw.big,html body:not(._a):not(._b) .grid .pc-img .sw{width:22px!important;height:22px!important;right:6px!important;bottom:6px!important}
+  html body:not(._a):not(._b) .grid .pc-b{margin-top:8px!important;font-size:12px!important;line-height:16px!important}
+  html body:not(._a):not(._b) .grid .pc-n{font-size:13px!important;line-height:18px!important}
+  html body:not(._a):not(._b) .grid .pc-s{font-size:12px!important;line-height:16px!important;gap:4px!important}
+  html body:not(._a):not(._b) .grid .pc-s .sw{width:14px!important;height:14px!important}
+  html body:not(._a):not(._b) .grid .pc-p{font-size:14px!important;line-height:19px!important;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:4px}
+  html body:not(._a):not(._b) .grid .pc-p s{margin-left:0!important;font-size:11px!important}
+  html body:not(._a):not(._b) .grid .pc-m{gap:3px!important;margin-top:4px!important}
+  html body:not(._a):not(._b) .grid .pc-m .mini{font-size:10px!important;padding:1px 5px!important}
+}
+
 /* 그림 속 노랑·초록·남색을 4색 + 검정으로 */
 html body:not(._a):not(._b) [fill="#283750"],html body:not(._a):not(._b) [fill="#17182B"]{fill:#111}
 html body:not(._a):not(._b) [fill="#FFC83D"],html body:not(._a):not(._b) [fill="#FFC93C"]{fill:var(--orange)}
