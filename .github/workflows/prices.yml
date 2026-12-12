@@ -1,0 +1,33 @@
+name: 공식몰 가격 확인
+
+on:
+  schedule:
+    - cron: '20 18 * * *'   # 매일 03:20 (한국 시간)
+  workflow_dispatch:         # Actions 탭에서 직접 실행
+
+permissions:
+  contents: write
+
+concurrency:
+  group: prices
+  cancel-in-progress: false
+
+jobs:
+  prices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 공식몰 가격 확인
+        run: node crawl/prices.mjs
+      - name: 결과 저장
+        run: |
+          git config user.name "pouch-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/prices.json
+          if git diff --cached --quiet; then echo "변경 없음"; exit 0; fi
+          git commit -m "공식몰 가격 $(TZ=Asia/Seoul date +%F)"
+          git push
