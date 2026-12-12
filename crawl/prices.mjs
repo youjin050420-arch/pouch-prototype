@@ -61,7 +61,31 @@ async function readCafe24(url) {
   if (r.status !== 200) return { st: 'err', code: r.status };
   const list = +meta(r.text, 'product:price:amount') || null, sale = +meta(r.text, 'product:sale_price:amount') || null;
   const soldout = /product:availability"\s+content="(oos|out of stock)"/i.test(r.text);
-  return (sale || list) ? { st: soldout ? 'soldout' : 'ok', p: sale || list, l: list } : { st: 'err', code: 'noprice' };
+  // 가격을 숨기고 100원 같은 자리값만 둔 몰(예: 다른 몰에서 파는 브랜드)은 가격 없음으로 봐요
+  const p = sale > 100 ? sale : list > 100 ? list : null;
+  return p ? { st: soldout ? 'soldout' : 'ok', p, l: list > 100 ? list : null } : { st: 'err', code: 'noprice' };
+}
+async function readWoo(url) { // 에뛰드(우커머스): 상품 JSON-LD의 offers
+  const r = await get(url);
+  if (r.status === 404) return { st: 'gone' };
+  if (r.status !== 200) return { st: 'err', code: r.status };
+  let p = null, oos = false;
+  for (const m of r.text.matchAll(/<script[^>]*ld\+json[^>]*>([\s\S]*?)<\/script>/g)) { try { const j = JSON.parse(m[1]); const prod = [].concat(j['@graph'] || j).find(x => x['@type'] === 'Product'); if (!prod) continue; const o = [].concat(prod.offers || [])[0] || {}; p = +(o.price || o.lowPrice || (o.priceSpecification || [])[0]?.price) || null; oos = /OutOfStock/i.test(o.availability || ''); } catch { } }
+  return p ? { st: oos ? 'soldout' : 'ok', p, l: p } : { st: 'err', code: 'noprice' };
+}
+async function readEspoir(url) {
+  const r = await get(url);
+  if (r.status === 404 || (r.status === 200 && !/shop_prd_view/.test(r.url))) return { st: 'gone' };
+  if (r.status !== 200) return { st: 'err', code: r.status };
+  const p = +((r.text.match(/id="fb_n_price" value="(\d+)"/) || [])[1]) || null;
+  return p ? { st: 'ok', p, l: p } : { st: 'err', code: 'noprice' };
+}
+async function readTonymoly(url) {
+  const r = await get(url);
+  if (r.status === 404) return { st: 'gone' };
+  if (r.status !== 200) return { st: 'err', code: r.status };
+  const p = +((r.text.match(/"n_prd_list_price":(\d+)/) || [])[1]) || null;
+  return p ? { st: 'ok', p, l: p } : { st: 'err', code: 'noprice' };
 }
 async function readClubclio(url) {
   const id = (url.match(/goodsView\/(\d+)/) || [])[1];
@@ -78,7 +102,7 @@ async function readClubclio(url) {
   }
   return (p || list) ? { st: 'ok', p: p || list, l: list } : { st: 'err', code: 'noprice' };
 }
-const readerFor = url => /clubclio\.co\.kr/.test(url) ? readClubclio : readCafe24;
+const readerFor = url => /clubclio\.co\.kr/.test(url) ? readClubclio : /etude\.com/.test(url) ? readWoo : /espoir\.com/.test(url) ? readEspoir : /tonymoly\.com/.test(url) ? readTonymoly : readCafe24;
 
 /* 실행 */
 const catalog = JSON.parse(await fs.readFile(CATALOG, 'utf8'));
