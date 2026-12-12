@@ -30,4 +30,4 @@ jobs:
           git add data/prices.json
           if git diff --cached --quiet; then echo "변경 없음"; exit 0; fi
           git commit -m "공식몰 가격 $(TZ=Asia/Seoul date +%F)"
-          git push
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
