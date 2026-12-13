@@ -1347,6 +1347,15 @@ function progHtml(c, n) {
     <div class="legend">${STAGES.map(([k, t]) => c[k] ? `<span><i class="${k}" style="background:${{ saved: '#FF4FA3', tested: '#4D7CFE', buy: '#111111', bought: '#A98BFF' }[k]}"></i>${t} ${c[k]}</span>` : '').join('')}</div>`;
 }
 const thumbs = list => `<div class="thumbs">${list.slice(0, 5).map(r => `<span>${imgTag(r)}</span>`).join('')}${list.length > 5 ? `<span class="more">+${list.length - 5}</span>` : ''}</div>`;
+
+function homeDrawerOrder(ds) {
+  const info = ds.map((d, i) => {
+    const list = (d.id === 'none' ? records.filter(r => !drawerOf(r)) : records.filter(r => r.drawer === d.id)).filter(r => r.decision !== 'pass');
+    const saved = counts(list).saved || 0, result = list.some(r => isTested(r) && !r.bought);
+    return { d, i, saved, rank: saved ? 0 : result ? 1 : 2 };
+  });
+  return info.sort((x, y) => x.rank - y.rank || y.saved - x.saved || x.i - y.i).map(x => x.d);
+}
 function dcard(d) {
   const list = (d.id === 'none' ? records.filter(r => !drawerOf(r)) : records.filter(r => r.drawer === d.id)).filter(r => r.decision !== 'pass'), c = counts(list);
   return `<div class="dc"><button class="dc-top" data-act="go" data-h="#/drawer/${esc(d.id)}" style="width:100%;text-align:left">
@@ -2058,7 +2067,7 @@ VIEWS.home = () => {
     <div class="wrap" style="margin-top:14px"><button class="search" data-act="search-focus" style="width:100%">${I.search}<span>브랜드, 제품명, 컬러로 찾기</span></button></div>
     
     <div class="sec"><div class="sec-h"><h2>내 서랍</h2><button class="more" data-act="go" data-h="#/pouch">전체 보기${'<span style="width:16px">' + I.chev + '</span>'}</button></div>
-      <div class="hscroll">${drawers.map(dcard).join('')}${loose.length ? dcard({ id: 'none', name: '서랍 없는 제품', cat: '' }) : ''}
+      <div class="hscroll">${homeDrawerOrder(loose.length ? drawers.concat([{ id: 'none', name: '서랍 없는 제품', cat: '' }]) : drawers).map(dcard).join('')}
         <button class="dc new" data-act="new-drawer">${I.plus}새 서랍 만들기</button></div></div>
     ${buys.length ? `<div class="sec"><div class="sec-h"><h2>쇼핑리스트</h2><button class="more" data-act="go" data-h="#/plan">${won(buys.reduce((s, r) => s + (+r.price || 0), 0)) || ''} 보기<span style="width:16px">${I.chev}</span></button></div>
       <div>${buys.slice(0, 3).map(r => rowItem(r, `<span class="bd buy">${r.priority || '-'}순위</span>`)).join('')}</div></div>` : ''}
