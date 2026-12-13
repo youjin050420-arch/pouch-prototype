@@ -2046,7 +2046,7 @@ VIEWS.home = () => {
   const greet = c.saved ? `찜한 제품 ${c.saved}개,<br>매장에서 발라 볼까요?` : buys.length ? `살래요로 고른 제품이<br>${buys.length}개 있어요` : '오늘은 어떤 컬러를<br>찾아볼까요?';
   return `
     <div class="wrap" style="margin-top:14px"><button class="search" data-act="search-focus" style="width:100%">${I.search}<span>브랜드, 제품명, 컬러로 찾기</span></button></div>
-    <div class="sec"><div class="stats">${STAGES.map(([k, t]) => `<button class="stat ${k}" data-act="stat" data-st="${k}"><b>${c[k]}</b><span>${t}</span></button>`).join('')}</div></div>
+    
     <div class="sec"><div class="sec-h"><h2>내 서랍</h2><button class="more" data-act="go" data-h="#/pouch">전체 보기${'<span style="width:16px">' + I.chev + '</span>'}</button></div>
       <div class="hscroll">${drawers.map(dcard).join('')}${loose.length ? dcard({ id: 'none', name: '서랍 없는 제품', cat: '' }) : ''}
         <button class="dc new" data-act="new-drawer">${I.plus}새 서랍 만들기</button></div></div>
