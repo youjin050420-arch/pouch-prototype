@@ -990,15 +990,16 @@ const CUT_KEY = 'pouch.cut.v1';
 let CUT_MEM = {}; try { CUT_MEM = JSON.parse(localStorage.getItem(CUT_KEY) || '{}') || {}; } catch { CUT_MEM = {}; }
 const cutOf = u => u in CUT_DB ? CUT_DB[u] : CUT_MEM[u];
 const cutFold = t => String(t || '').toLowerCase().replace(/[\s\-_.·,()\[\]/]/g, '');
-function cutOfficial(r) {
+function cutOfficial(r, any) {
+  const ok = u => any ? !!u : Array.isArray(cutOf(u));
   if (typeof CATALOG === 'undefined') return '';
   const b = cutFold(r.brand), n = cutFold(r.name), sh = cutFold(r.shade); if (!b || !n) return '';
   let best = null;
   for (const x of CATALOG.items) {
     if (cutFold(x.b) !== b) continue; const xn = cutFold(x.n); if (!xn || !(n.includes(xn) || xn.includes(n))) continue;
-    const k = sh && (x.k || []).find(c => c[1] && Array.isArray(cutOf(c[1])) && (cutFold(c[0]) === sh || sh.includes(cutFold(c[0])) || cutFold(c[0]).includes(sh)));
+    const k = sh && (x.k || []).find(c => c[1] && ok(c[1]) && (cutFold(c[0]) === sh || sh.includes(cutFold(c[0])) || cutFold(c[0]).includes(sh)));
     if (k) return k[1];
-    if (x.i && Array.isArray(cutOf(x.i)) && (!best || xn.length > cutFold(best.n).length)) best = x;
+    if (x.i && ok(x.i) && (!best || xn.length > cutFold(best.n).length)) best = x;
   }
   return best ? best.i : '';
 }
@@ -1017,6 +1018,13 @@ function cutTag(r, alt = '') {
   if (src && c === undefined && /^https:/.test(src)) return '<img class="cut-wait" crossorigin="anonymous" src="' + esc(src) + '"' + A + ' data-off="' + esc(cutOfficial(r)) + '" data-art="' + esc(fb) + '">';
   const off = cutOfficial(r);
   if (off) return '<img class="cut" src="' + esc(off) + '"' + A + ' style="' + cutStyle(cutOf(off)) + '" data-fb="' + esc(fb) + '">';
+  // 배경을 못 지운 사진(색 배경, 다른 사이트가 픽셀 읽기를 막음)도 버리지 않고 원본 그대로 보여 준다.
+  if (src) return '<img class="cut-plain" src="' + esc(src) + '"' + A + ' data-fb="' + esc(fb) + '">';
+  // 사진이 없는 기록은 제품 DB의 공식 사진을 찾아 본다.
+  const cat = !r.linkOnly && cutOfficial(r, true);
+  if (cat) { const cc = cutOf(cat); if (Array.isArray(cc)) return '<img class="cut" src="' + esc(cat) + '"' + A + ' style="' + cutStyle(cc) + '" data-fb="' + esc(fb) + '">';
+    if (cc === undefined) return '<img class="cut-wait" crossorigin="anonymous" src="' + esc(cat) + '"' + A + ' data-off="" data-art="' + esc(fb) + '">';
+    return '<img class="cut-plain" src="' + esc(cat) + '"' + A + ' data-fb="' + esc(fb) + '">'; }
   return '<img class="cut-art" src="' + esc(r.linkOnly ? (typeof linkArt === 'function' ? linkArt(r) : fb) : fb) + '"' + A + '>';
 }
 function cutMeasure(im) {
@@ -1038,18 +1046,20 @@ function cutMeasure(im) {
   return [x0 / w, y0 / h, (x1 - x0) / w, (y1 - y0) / h, W / H].map(v => Math.round(v * 1000) / 1000).concat(bgl);
 }
 function cutSave(u, v) { CUT_MEM[u] = v; try { localStorage.setItem(CUT_KEY, JSON.stringify(CUT_MEM)); } catch { } }
-function cutSettle(im, c) {
+function cutSettle(im, c, failed) {
   im.classList.remove('cut-wait');
   if (Array.isArray(c)) { im.classList.add('cut'); im.setAttribute('style', cutStyle(c)); return; }
-  const off = im.dataset.off;
+  const off = im.dataset.off, src = im.getAttribute('src');
   im.removeAttribute('crossorigin');
-  if (off && Array.isArray(cutOf(off))) { im.classList.add('cut'); im.setAttribute('style', cutStyle(cutOf(off))); im.src = off; }
-  else { im.classList.add('cut-art'); im.src = im.dataset.art; }
+  if (off && Array.isArray(cutOf(off))) { im.classList.add('cut'); im.setAttribute('style', cutStyle(cutOf(off))); im.src = off; return; }
+  // 배경을 못 지웠으면 원본 사진을 그대로 쓴다. 다시 못 불러오면 data-fb 그림으로 바뀐다.
+  im.classList.add('cut-plain'); im.dataset.fb = im.dataset.art || '';
+  if (failed) im.src = src;
 }
 document.addEventListener('load', e => { const im = e.target; if (!im || im.tagName !== 'IMG' || !im.classList.contains('cut-wait')) return;
   let c = 0; try { c = cutMeasure(im); } catch { c = 0; } cutSave(im.currentSrc || im.src, c); cutSettle(im, c); }, true);
 document.addEventListener('error', e => { const im = e.target; if (!im || im.tagName !== 'IMG' || !im.classList.contains('cut-wait')) return;
-  e.stopImmediatePropagation(); cutSettle(im, 0); }, true);
+  e.stopImmediatePropagation(); cutSave(im.getAttribute('src'), 0); cutSettle(im, 0, true); }, true);
 
 const imgTag = (r, alt = '') => cutTag(r, alt);
 document.addEventListener('error', e => { const im = e.target; if (im && im.tagName === 'IMG' && im.dataset.fb && im.src !== im.dataset.fb) { im.src = im.dataset.fb; } }, true);
@@ -4142,11 +4152,12 @@ html body:not(._r1):not(._r2) .sheet{border-radius:8px 8px 0 0!important}
 @media (min-width:900px){html body:not(._r1):not(._r2) .sheet{border-radius:8px!important}}
 </style>
 <style id="clean-cut">
-html body :has(> img.cut),html body :has(> img.cut-wait),html body :has(> img.cut-art){position:relative;overflow:hidden;background:#fff!important}
+html body :has(> img.cut),html body :has(> img.cut-wait),html body :has(> img.cut-art),html body :has(> img.cut-plain){position:relative;overflow:hidden;background:#fff!important}
 html body img.cut-wait{opacity:0}
 html body .thumbs span{background:#fff!important;border:1px solid #EDEDED!important;box-shadow:none!important}
 html body img.cut{mix-blend-mode:multiply}
 html body img.cut-art{width:100%!important;height:100%!important;object-fit:cover!important}
+html body img.cut-plain{position:absolute!important;left:0!important;top:0!important;width:100%!important;height:100%!important;max-width:none!important;object-fit:cover!important;transform:none!important}
 </style>
 <style id="clean-art">html body .pc-img:has(> img.cut-art) > .sw.big{left:50%!important;top:44%!important;right:auto!important;bottom:auto!important;width:36%!important;height:auto!important;aspect-ratio:1/1!important;transform:translate(-50%,-50%)!important;margin:0!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)!important;border:0!important}</style>
 <style id="pink-edge">
