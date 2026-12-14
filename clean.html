@@ -2631,7 +2631,7 @@ const ACT = {
     confirmBox(`'${d.name}' 서랍을 삭제할까요?`, n ? `안에 있던 제품 ${n}개는 지우지 않고 '서랍 없는 제품'으로 옮겨요.` : '빈 서랍이에요.', '삭제', () => {
       drawers = drawers.filter(x => x.id !== d.id); records.forEach(r => { if (r.drawer === d.id) r.drawer = ''; }); commit(); toast('서랍을 삭제했어요'); go('#/pouch'); }); },
   'add-to': el => { A = newAdd(el.dataset.d === 'none' ? '' : el.dataset.d); go('#/add'); },
-  'item-menu': el => { const id = el.dataset.id; menu([['go', I.edit, '테스트 기록 수정', `data-h="#/record/${esc(id)}"`], ['edit-info', I.edit, '제품 정보 고치기', `data-id="${esc(id)}"`], ['move-sheet', I.move, '다른 서랍으로 옮기기', `data-id="${esc(id)}"`], ['pal-toggle', I.spark, R(id).pal ? '한 가지 색으로 기록하기' : '팔레트(여러 칸)로 기록하기', `data-id="${esc(id)}"`], ['del-item', I.trash, '삭제', `data-id="${esc(id)}"`, 'danger']]); },
+  'item-menu': el => { const id = el.dataset.id; menu([...(hasTest(R(id)) ? [['go', I.edit, '테스트 기록 수정', `data-h="#/record/${esc(id)}"`]] : []), ['edit-info', I.edit, '제품 정보 고치기', `data-id="${esc(id)}"`], ['move-sheet', I.move, '다른 서랍으로 옮기기', `data-id="${esc(id)}"`], ...(R(id).pal ? [['pal-toggle', I.spark, '한 가지 색으로 기록하기', `data-id="${esc(id)}"`]] : []), ['del-item', I.trash, '삭제', `data-id="${esc(id)}"`, 'danger']]); },
   'move-sheet': el => { const r = R(el.dataset.id); openSheet(`<h3>어느 서랍으로 옮길까요?</h3><div class="body"><div class="wrapchips"><button class="chip${!r.drawer ? ' on' : ''}" data-act="move-to" data-id="${esc(r.id)}" data-d="">서랍 없이</button>${drawers.map(d => `<button class="chip${r.drawer === d.id ? ' on' : ''}" data-act="move-to" data-id="${esc(r.id)}" data-d="${esc(d.id)}">${esc(d.name)}</button>`).join('')}</div></div>`); },
   'move-to': el => { patch(el.dataset.id, r => { r.drawer = el.dataset.d; delete r.priority; return r; }); normPriority(); closeSheet(); toast('옮겼어요'); rerender(); },
   'del-item': el => confirmBox('휴지통으로 옮길까요?', '휴지통에서 언제든 되살릴 수 있어요.', '옮기기', () => { const r = R(el.dataset.id); bin.unshift({ ...r, deletedAt: Date.now() }); records = records.filter(x => x.id !== r.id); commit(); toast('휴지통으로 옮겼어요'); back('#/pouch'); }),
@@ -4220,5 +4220,6 @@ html body:not(._x):not(._y):not(._z)[data-dcolor] .wrap > .card.soft:first-child
 .pr2-del{flex:none;width:28px;height:28px;border:0;background:none;color:var(--sub,#8A8A8A);font-size:18px;margin-right:-6px}
 .pr-sec .pr-hint{font-size:12px;color:var(--sub,#8A8A8A);margin-top:10px}
 </style>
+<style id="menu-danger">.menu button.danger svg{color:var(--red)}</style>
 </body>
 </html>
