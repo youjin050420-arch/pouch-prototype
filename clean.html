@@ -1876,9 +1876,8 @@ function priceSec(r) {
   const row = x => { const cheap = lo && x.p === lo, tag = x.u ? 'a' : 'div', at = x.u ? ` href="${esc(x.u)}" target="_blank" rel="noopener"` : '';
     const tip = x.note ? ` title="${esc(x.note)}"` : '';
     return `<li class="pr2${cheap ? ' lo' : ''}${x.p ? '' : ' np'}"><${tag} class="pr2-a"${at}${tip}><span class="pr2-s">${esc(x.s)}</span>${cheap ? '<em class="pr2-lo">가장 저렴</em>' : ''}${(x.tags || []).map(t => `<em class="pr2-tg">${esc(t)}</em>`).join('')}<span class="pr2-p">${x.p ? won(x.p) : (x.search ? '검색에서 보기' : '가격 보기')}</span>${x.u ? `<span class="pr2-go" aria-hidden="true">${I.chev}</span>` : '<span class="pr2-go"></span>'}</${tag}>${x.mine != null ? `<button class="pr2-del" data-act="price-del" data-id="${esc(r.id)}" data-i="${x.mine}" aria-label="이 가격 지우기">×</button>` : ''}</li>`; };
-  return `<div class="sec pr-sec"><div class="sec-h"><h2>구매처와 가격</h2><button class="more" data-act="price-add" data-id="${esc(r.id)}">가격 추가</button></div>
-    ${all.length ? `<ul class="pr2-list">${all.map(row).join('')}</ul>` : ''}
-    ${rows.length ? '<p class="pr-hint">확인한 날의 가격이에요. 지금 가격은 쇼핑몰에서 확인해 주세요.</p>' : '<p class="pr-hint">아직 아는 가격이 없어요. 쇼핑몰 링크나 공유 문구를 넣으면 가격이 모여요.</p>'}</div>`;
+  const add = `<button class="pr-add" data-act="price-add" data-id="${esc(r.id)}">가격 추가</button>`;
+  return `<div class="pr-in">${all.length ? `<ul class="pr2-list">${all.map(row).join('')}</ul>` : ''}<div class="pr-foot">${rows.length ? '<p class="pr-hint">확인한 날의 가격이에요. 지금 가격은 쇼핑몰에서 확인해 주세요.</p>' : '<p class="pr-hint">아직 아는 가격이 없어요. 쇼핑몰 링크나 공유 문구를 넣으면 가격이 모여요.</p>'}${add}</div></div>`;
 }
 let PA = null;
 function priceSheet() {
@@ -2137,14 +2136,12 @@ VIEWS.item = id => {
       <button class="link" style="padding:8px 0 0;min-height:0;font-size:13px" data-act="link-retry" data-id="${esc(r.id)}">정보 다시 불러오기</button></div></div>` : ''}
     <div class="d-head"><p class="d-brand">${esc(r.brand || (r.linkOnly ? r.shop : '브랜드'))}</p><h2 class="d-name">${esc(r.name)}</h2>
       ${r.shade || r.pal ? `<p class="d-shade">${swatch(r, 'lg')}${esc(r.shade)}${r.pal ? ` <span class="bd hold">${panStat(r).n}구 팔레트</span>` : ''}</p>` : ''}
-      <p class="d-price">${r.price ? won(r.price) : '<span class="muted" style="font-size:16px;font-weight:500">가격 정보 없음</span>'}${r.listPrice && r.price && r.listPrice > r.price ? `<s>${won(r.listPrice)}</s>` : ''}</p>${r.price && r.priceNote ? `<small class="price-origin">${esc(r.priceNote)}</small>` : ''}
+      <p class="d-price">${r.price ? won(r.price) : '<span class="muted" style="font-size:16px;font-weight:500">가격 정보 없음</span>'}${r.listPrice && r.price && r.listPrice > r.price ? `<s>${won(r.listPrice)}</s>` : ''}</p>${priceSec(r)}
       <p class="d-src"><span>${esc(drawerOf(r) ? drawerOf(r).name : '서랍 없음')} · ${md(r.createdAt)} 담음</span></p></div>
-    ${priceSec(r)}
+    <div class="d-div"></div>
     ${trashKind(r) ? `<div class="sec"><div class="msg err"><b>${r.failed ? '샀는데 실패한 제품이에요 · 휴지통에 있어요' : '패스한 제품이에요 · 기록은 그대로 남겨 둬요'}</b>${esc(whyText(r) || '이유를 남기지 않았어요')}<div class="btn-row"><button class="btn line sm" data-act="why" data-id="${esc(r.id)}" data-k="${r.failed ? 'fail' : 'pass'}">${whyText(r) ? '이유 고치기' : '이유 남기기'}</button><button class="btn line sm" data-act="restore" data-id="${esc(r.id)}">${r.failed ? '실패 표시 취소' : '다시 고민하기'}</button></div></div></div>` : ''}
-    <div class="sec"><div class="stepper">${STAGES.map(([k, t], i) => `<div class="${i <= idx ? 'done' : ''}${i === idx ? ' now' : ''}"><i>${i < idx || st === 'bought' ? '✓' : i + 1}</i>${t}</div>`).join('')}</div></div>
     ${r.bought ? `<div class="sec"><div class="msg info bought-box"><b>${ymd(r.boughtAt)} 구매했어요${r.paid ? ` · ${won(r.paid)}` : ''}</b><button class="link" style="padding:0" data-act="unbought" data-id="${esc(r.id)}">구매 완료 취소</button>${r.failed ? '' : `<div class="btn-row"><button class="btn line sm" data-act="why" data-id="${esc(r.id)}" data-k="fail">써보니 실패했어요</button></div>`}</div></div>`
       : ''}
-    <div class="hr"></div>
     <div class="sec"><div class="sec-h"><h2>테스트 기록</h2>${tested ? `<button class="more" data-act="go" data-h="#/record/${esc(r.id)}">${r.tested && r.testedAt ? md(r.testedAt) + ' · ' : ''}기록 수정</button>` : ''}</div>
       ${tested ? `<div style="display:flex;flex-direction:column;gap:18px">
         ${mc || r.photo || r.pickPhoto ? `<div class="pick-show">${r.pickPhoto || r.photo ? `<img src="${esc(r.pickPhoto || r.photo)}" alt="발색 사진">` : ''}${mc ? `<i style="background:${mc}"></i><span><b>내가 본 컬러</b><small>${r.pickHex ? esc(r.pickHex.toUpperCase()) : '웹 컬러 기준으로 맞춘 색'}</small></span>` : '<span><b>발색 사진</b><small>컬러는 아직 고르지 않았어요</small></span>'}</div>` : ''}${hasShift(r.shift) ? `<p class="shift-w" style="text-align:left">${esc(shiftWord(r.shift))}</p>` : ''}
@@ -4225,9 +4222,14 @@ html body .pc-img[data-tone] img.cut-art,html body .hero-img[data-tone] img.cut-
 .pr2-go{flex:none;display:inline-flex;width:14px;height:14px;color:#BDBDC4}
 .pr2-go svg{width:14px;height:14px}
 .pr2-del{flex:none;width:28px;height:28px;border:0;background:none;color:var(--sub,#8A8A8A);font-size:18px;margin-right:-6px}
-.pr-sec .pr-hint{font-size:12px;color:var(--sub,#8A8A8A);margin-top:10px}
+.pr-in{margin-top:14px}
+.pr-foot{display:flex;align-items:flex-start;gap:12px;margin-top:8px}
+.pr-in .pr-hint{flex:1;margin:0;font-size:12px;line-height:18px;color:var(--sub,#8A8A8A)}
+.pr-add{flex:none;border:0;background:none;padding:0;font:inherit;font-size:13px;line-height:18px;font-weight:600;color:var(--ink2,#4A5565);text-decoration:underline;text-underline-offset:2px}
 </style>
 <style id="menu-danger">.menu button.danger svg{color:var(--red)}</style>
 <style id="detail-sech">html body:not(._a):not(._b):not(._c) main:has(.hero-img) .sec-h h2{font-size:18px!important;font-weight:600!important;line-height:26px!important}</style>
+<style id="d-div">.d-div{height:4px;background:#F3F3F5;margin:20px 0 0}
+#app > .d-div{transition:transform .22s ease}body.swiping #app > .d-div{transform:translateX(var(--sx));transition:none}</style>
 </body>
 </html>
