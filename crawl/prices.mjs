@@ -84,8 +84,12 @@ async function readTonymoly(url) {
   const r = await get(url);
   if (r.status === 404) return { st: 'gone' };
   if (r.status !== 200) return { st: 'err', code: r.status };
-  const p = +((r.text.match(/"n_prd_list_price":(\d+)/) || [])[1]) || null;
-  return p ? { st: 'ok', p, l: p } : { st: 'err', code: 'noprice' };
+  // 정가(n_prd_list_price)와 화면에 보이는 할인가(price-after, 기본 컬러의 n_opt_dc_price)를 함께 읽어요.
+  const l = +((r.text.match(/"n_prd_list_price":(\d+)/) || [])[1]) || null;
+  let p = +String((r.text.match(/class="price-after"><span class="sum">([\d,]+)</) || [])[1] || '').replace(/,/g, '') || null;
+  if (!p) { const d = r.text.match(/\{[^{}]*"v_flag_default":"Y"[^{}]*\}/); const m = d && d[0].match(/"n_opt_dc_price":(\d+)/); p = m ? +m[1] : null; }
+  if (!p || (l && p > l)) p = l;
+  return p ? { st: 'ok', p, l: l || p } : { st: 'err', code: 'noprice' };
 }
 async function readClubclio(url) {
   const id = (url.match(/goodsView\/(\d+)/) || [])[1];
