@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>들름 · 살 것 모아 두고 들를 곳 정하기</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{--ink:#111111;--ink2:#4A5565;--sub:#8A8F98;--line:#EDEDED;--line2:#DCDCE0;--bg:#FFFFFF;--gray:#F3F3F5;--pink:#FF4FA3;--pink-d:#E8388C;--pink-soft:#FFF0F7;--blue:#4D7CFE;--lilac:#A98BFF;--red:#D92D20;--pad:20px;--tab-h:64px}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:#E9E9EC}
+body{font-family:"Pretendard Variable",Pretendard,-apple-system,system-ui,sans-serif;color:var(--ink);font-size:15px;line-height:1.5;letter-spacing:-.2px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,textarea{font:inherit}
+#app{max-width:430px;min-height:100vh;margin:0 auto;background:var(--bg);position:relative;padding-bottom:calc(var(--tab-h) + 96px + env(safe-area-inset-bottom))}
+.top{position:sticky;top:0;z-index:20;background:#fff;display:flex;align-items:center;justify-content:space-between;height:56px;padding:0 var(--pad)}
+.logo{font-size:22px;font-weight:800;letter-spacing:-.8px}
+.logo i{font-style:normal;color:var(--pink)}
+.top h1{font-size:18px;font-weight:700}
+.wrap{padding:0 var(--pad)}
+h2.h{font-size:18px;font-weight:600;line-height:26px;margin:24px 0 10px;display:flex;align-items:center;justify-content:space-between}
+h2.h small{font-size:13px;font-weight:500;color:var(--sub)}
+.seg{display:flex;background:var(--gray);border-radius:16px;padding:4px;gap:4px}
+.seg button{flex:1;height:36px;border-radius:12px;font-size:14px;font-weight:600;color:var(--ink2)}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line2);background:#fff;font-size:14px;font-weight:500;color:var(--ink2);display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn{height:52px;border-radius:14px;background:var(--ink);color:#fff;font-size:16px;font-weight:700;width:100%;display:flex;align-items:center;justify-content:center;gap:6px}
+.btn:active{background:#000}
+.btn.line{background:#fff;color:var(--ink);border:1px solid var(--line2)}
+.btn.sm{height:40px;font-size:14px;border-radius:12px}
+.btn[disabled]{background:#C9CBD1;cursor:default}
+.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--tab-h) + env(safe-area-inset-bottom));width:100%;max-width:430px;padding:12px var(--pad);background:linear-gradient(rgba(255,255,255,0),#fff 28%);z-index:25;display:flex;gap:8px}
+.dock .btn.line{width:96px;flex:none}
+.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:430px;height:calc(var(--tab-h) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:#fff;border-top:1px solid var(--line);display:flex;z-index:30}
+.tabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:600;color:#A0A4AB}
+.tabs button svg{width:24px;height:24px}
+.tabs button.on{color:var(--ink)}
+.fab{position:fixed;right:max(calc(50% - 215px + 20px),20px);bottom:calc(var(--tab-h) + 84px + env(safe-area-inset-bottom));width:52px;height:52px;border-radius:50%;background:var(--pink);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(255,79,163,.35);z-index:26}
+.fab:active{background:var(--pink-d)}
+.fab svg{width:26px;height:26px}
+/* 상품 목록 */
+.list{list-style:none;border-top:1px solid var(--line)}
+.it{display:flex;align-items:flex-start;gap:12px;padding:14px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.it .cat{flex:none;width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+.cat.c-beauty{background:var(--pink-soft);color:var(--pink-d)}
+.cat.c-wear{background:#EEF3FF;color:#3A63D8}
+.cat.c-shoe{background:#F2EDFF;color:#7A5BE0}
+.cat.c-life{background:var(--gray);color:var(--ink2)}
+.it .t{flex:1;min-width:0}
+.it .t b{display:block;font-size:15px;font-weight:600;line-height:21px}
+.it .t .br{font-size:13px;color:var(--sub);line-height:18px}
+.it .t .st{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:6px}
+.tag{font-size:12px;line-height:18px;font-weight:600;padding:1px 7px;border-radius:6px;background:var(--gray);color:var(--ink2)}
+.tag.must{background:var(--ink);color:#fff}
+.tag.bought{background:#F2EDFF;color:#6B4FD8}
+.tag.none{background:#FDECEC;color:var(--red)}
+.tag.seen{background:#EEF3FF;color:#3A63D8}
+.it .memo{font-size:13px;color:var(--ink2);margin-top:6px}
+.empty{padding:48px 0;text-align:center;color:var(--sub);font-size:14px}
+.empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
+.fold{margin-top:20px;font-size:14px;font-weight:600;color:var(--ink2);display:flex;align-items:center;gap:4px}
+/* 동선 설정 */
+.field{margin-top:20px}
+.field>p{font-size:14px;font-weight:600;color:var(--ink2);margin-bottom:8px}
+.sum{display:flex;gap:0;margin-top:16px;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.sum div{flex:1;padding:12px 0;text-align:center;border-right:1px solid var(--line)}
+.sum div:last-child{border-right:0}
+.sum b{display:block;font-size:18px;font-weight:700;line-height:24px}
+.sum span{font-size:12px;color:var(--sub)}
+.warn{margin-top:12px;padding:12px 14px;border-radius:12px;background:#FFF6E5;color:#8A5300;font-size:13px;line-height:19px;display:flex;align-items:center;gap:10px}
+.warn span{flex:1}
+.warn button{flex:none;font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:2px;color:#8A5300}
+/* 지도 */
+.map{position:relative;margin-top:16px;border-radius:16px;overflow:hidden;background:#F6F6F4;border:1px solid var(--line)}
+.map svg{display:block;width:100%;height:auto}
+.map .note{position:absolute;left:10px;bottom:8px;font-size:11px;color:var(--sub);background:rgba(255,255,255,.85);padding:1px 6px;border-radius:6px}
+/* 정류 목록 */
+.stops{list-style:none;margin-top:8px}
+.stop{display:flex;gap:12px;position:relative;padding-bottom:4px}
+.stop .n{flex:none;width:28px;display:flex;flex-direction:column;align-items:center}
+.stop .n i{width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;font-style:normal;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.stop .n i.st{background:#fff;border:2px solid var(--ink);color:var(--ink)}
+.stop .n:after{content:"";flex:1;width:2px;background:var(--line2);margin:4px 0}
+.stop:last-child .n:after{display:none}
+.stop .c{flex:1;min-width:0;padding:3px 0 16px}
+.stop .c b{font-size:15px;font-weight:600}
+.stop .c .k{font-size:13px;color:var(--sub);margin-top:2px}
+.stop .c ul{list-style:none;margin-top:8px;display:flex;flex-direction:column;gap:4px}
+.stop .c li{font-size:14px;color:var(--ink2);display:flex;gap:6px;align-items:center}
+.stop .c li:before{content:"";width:4px;height:4px;border-radius:50%;background:var(--line2);flex:none}
+.walk{font-size:12px;color:var(--sub);margin:-8px 0 8px 40px;display:flex;align-items:center;gap:4px}
+.walk svg{width:14px;height:14px}
+.skipped{margin-top:4px;font-size:13px;color:var(--sub)}
+/* 진행 중 */
+.prog{display:flex;gap:4px;margin-top:4px}
+.prog i{flex:1;height:4px;border-radius:2px;background:var(--line)}
+.prog i.d{background:var(--ink)}
+.prog i.c{background:var(--pink)}
+.now{margin-top:16px}
+.now .lbl{font-size:13px;font-weight:600;color:var(--pink-d)}
+.now h3{font-size:22px;font-weight:700;line-height:30px;margin-top:2px}
+.now .k{font-size:13px;color:var(--sub)}
+.ck{list-style:none;margin-top:14px;border-top:1px solid var(--line)}
+.ck li{padding:14px 0;border-bottom:1px solid var(--line)}
+.ck li .nm{font-size:15px;font-weight:600}
+.ck li .mm{font-size:13px;color:var(--sub);margin-top:2px}
+.ck .seg{margin-top:10px}
+.ck .seg button{height:34px;font-size:13px}
+.ck .seg button.on.b{background:var(--ink);color:#fff}
+.ck .seg button.on.n{background:#fff;color:var(--red)}
+/* 기록 */
+.trip{border-bottom:1px solid var(--line);padding:16px 0;cursor:pointer}
+.trip .d{font-size:13px;color:var(--sub)}
+.trip b{display:block;font-size:16px;font-weight:600;margin-top:2px}
+.trip .r{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.trip .more{margin-top:12px;display:flex;flex-direction:column;gap:10px}
+.trip .more div{font-size:14px}
+.trip .more div span{color:var(--sub);font-size:13px}
+/* 시트 */
+.dim{position:fixed;inset:0;background:rgba(17,17,17,.45);z-index:50;opacity:0;pointer-events:none;transition:opacity .2s}
+.dim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:50%;bottom:0;transform:translate(-50%,100%);width:100%;max-width:430px;max-height:92vh;overflow:auto;background:#fff;border-radius:20px 20px 0 0;z-index:51;padding:12px var(--pad) calc(20px + env(safe-area-inset-bottom));transition:transform .25s ease}
+.sheet.on{transform:translate(-50%,0)}
+.grab{width:40px;height:4px;border-radius:2px;background:var(--line2);margin:0 auto 14px}
+.sheet h3{font-size:19px;font-weight:700;line-height:27px}
+.f{display:flex;flex-direction:column;gap:6px;margin-top:18px}
+.f>span{font-size:13px;font-weight:600;color:var(--ink2)}
+.f input,.f textarea{width:100%;font-size:16px;font-weight:500;color:var(--ink);border:1px solid var(--line2);border-radius:12px;padding:12px 14px;background:#fff;outline:0;resize:none}
+.f input:focus,.f textarea:focus{border-color:var(--ink)}
+.f input::placeholder,.f textarea::placeholder{font-size:16px;font-weight:400;color:#A0A4AB}
+.f .hint{font-size:12px;color:var(--sub)}
+.sw{display:flex;align-items:center;justify-content:space-between;margin-top:18px;padding:12px 0;border-top:1px solid var(--line)}
+.sw b{font-size:15px;font-weight:600}
+.sw small{display:block;font-size:12px;color:var(--sub);font-weight:400}
+.tg{width:48px;height:28px;border-radius:999px;background:var(--line2);position:relative;transition:background .15s;flex:none}
+.tg:after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.tg.on{background:var(--ink)}
+.tg.on:after{left:23px}
+.row2{display:flex;gap:8px;margin-top:22px}
+.del{display:flex;align-items:center;gap:6px;margin:18px auto 0;color:var(--red);font-size:14px;font-weight:600}
+.del svg{width:18px;height:18px}
+.toast{position:fixed;left:50%;bottom:calc(var(--tab-h) + 90px);transform:translate(-50%,10px);background:rgba(17,17,17,.92);color:#fff;font-size:14px;font-weight:600;padding:11px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:all .2s;z-index:60;white-space:nowrap}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<nav class="tabs" id="tabs"></nav>
+<div class="dim" id="dim" data-act="close"></div>
+<div class="sheet" id="sheet"></div>
+<div class="toast" id="toast"></div>
+<script>
+/* ---------- 기본 데이터 ---------- */
+const KEY = 'deulleum.v1';
+const STORE_TYPES = [
+  { id: 'oy', name: '올리브영', dom: /oliveyoung/ },
+  { id: 'chicor', name: '시코르', dom: /chicor/ },
+  { id: 'daiso', name: '다이소', dom: /daiso/ },
+  { id: 'mss', name: '무신사 스탠다드', dom: /musinsa/ },
+  { id: 'muji', name: '무인양품', dom: /muji/ },
+  { id: 'abc', name: 'ABC마트', dom: /abcmart|a-rt/ }
+];
+const CATS = [['beauty', '화장품'], ['wear', '옷'], ['shoe', '신발'], ['life', '생활']];
+const CAT_SHORT = { beauty: '뷰티', wear: '옷', shoe: '신발', life: '생활' };
+// 예시 지도(실제 위치와 다름). 좌표 단위 1 = 약 12m
+const PLACES = [
+  { id: 'oy1', type: 'oy', name: '올리브영', near: '성수역 2번 출구', x: 110, y: 34 },
+  { id: 'oy2', type: 'oy', name: '올리브영', near: '연무장길 가운데', x: 58, y: 26 },
+  { id: 'chi1', type: 'chicor', name: '시코르', near: '연무장길 끝', x: 84, y: 14 },
+  { id: 'dai1', type: 'daiso', name: '다이소', near: '성수역 3번 출구', x: 132, y: 66, lab: 'b' },
+  { id: 'dai2', type: 'daiso', name: '다이소', near: '뚝섬역 앞', x: 34, y: 88 },
+  { id: 'mss1', type: 'mss', name: '무신사 스탠다드', near: '연무장길 입구', x: 72, y: 36 },
+  { id: 'muji1', type: 'muji', name: '무인양품', near: '뚝섬역 1번 출구', x: 18, y: 70 },
+  { id: 'abc1', type: 'abc', name: 'ABC마트', near: '성수역 4번 출구', x: 94, y: 64, lab: 'b' }
+];
+const STARTS = [
+  { id: 'ss', name: '성수역', x: 116, y: 50 },
+  { id: 'ts', name: '뚝섬역', x: 26, y: 80 },
+  { id: 'ym', name: '연무장길 입구', x: 66, y: 44 }
+];
+const BUDGETS = [[60, '1시간'], [120, '2시간'], [0, '상관없음']];
+const MIN_PER_UNIT = 0.16, STAY_BASE = 8, STAY_PER_ITEM = 3;
+
+const DEMO = () => {
+  const t = Date.now();
+  return [
+    { id: 'i1', name: '쥬시 래스팅 틴트 25 베어 그레이프', brand: '롬앤', cat: 'beauty', stores: ['oy'], must: true, memo: '손등 발색 보고 결정', link: '', status: 'saved', at: t - 6e6 },
+    { id: 'i2', name: '킬커버 파운웨어 쿠션 21호', brand: '클리오', cat: 'beauty', stores: ['oy', 'chicor'], must: true, memo: '', link: '', status: 'saved', at: t - 5e6 },
+    { id: 'i3', name: '리들샷 100 앰플', brand: 'VT', cat: 'beauty', stores: ['daiso', 'oy'], must: false, memo: '', link: '', status: 'saved', at: t - 4e6 },
+    { id: 'i4', name: '와이드 히든 밴딩 슬랙스', brand: '무신사 스탠다드', cat: 'wear', stores: ['mss'], must: true, memo: '28 사이즈 입어 보기', link: '', status: 'saved', at: t - 3e6 },
+    { id: 'i5', name: 'PP 수납 케이스 서랍식', brand: '무인양품', cat: 'life', stores: ['muji'], must: false, memo: '', link: '', status: 'saved', at: t - 2e6 },
+    { id: 'i6', name: '화장솜 대용량', brand: '다이소', cat: 'life', stores: ['daiso'], must: false, memo: '', link: '', status: 'saved', at: t - 1e6 },
+    { id: 'i7', name: '530 실버', brand: '뉴발란스', cat: 'shoe', stores: ['abc'], must: true, memo: '240 신어 보기', link: '', status: 'saved', at: t }
+  ];
+};
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)); } catch { S = null; }
+if (!S || !Array.isArray(S.items)) S = { items: DEMO(), trips: [], set: { start: 'ss', budget: 120, scope: 'all' }, plan: null, trip: null };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { } };
+let ui = { tab: 'items', filter: 'all', showDone: false, open: null };
+
+/* ---------- 도우미 ---------- */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const $ = s => document.querySelector(s);
+const typeName = id => (STORE_TYPES.find(t => t.id === id) || {}).name || id;
+const place = id => PLACES.find(p => p.id === id);
+const startOf = id => STARTS.find(s => s.id === id) || STARTS[0];
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const walkMin = (a, b) => Math.max(1, Math.round(dist(a, b) * MIN_PER_UNIT));
+const hm = m => m >= 60 ? `${Math.floor(m / 60)}시간${m % 60 ? ' ' + (m % 60) + '분' : ''}` : `${m}분`;
+const md = t => { const d = new Date(t); return `${d.getMonth() + 1}월 ${d.getDate()}일`; };
+const uid = () => 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+const I = {
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  bag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>',
+  route: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+  walk: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4.5" r="1.8"/><path d="M10 21l2-6 3 3v3M8 12l3-4 3 2 3 1M11 8l-1 5"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+  chev: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>'
+};
+function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 1800); }
+
+/* ---------- 동선 계산 ---------- */
+// 고른 상품을 모두 볼 수 있는 매장 조합 중, 걷는 시간 + 둘러보는 시간이 가장 짧은 순서를 찾는다(매장 수가 적어 전부 따져 봐도 빠르다).
+function perms(a) { if (a.length <= 1) return [a]; const out = []; a.forEach((x, i) => perms(a.slice(0, i).concat(a.slice(i + 1))).forEach(p => out.push([x, ...p]))); return out; }
+function bestRoute(items, start) {
+  if (!items.length) return null;
+  const cand = PLACES.filter(p => items.some(it => it.stores.includes(p.type)));
+  let best = null;
+  const n = cand.length;
+  for (let mask = 1; mask < (1 << n); mask++) {
+    const sub = cand.filter((_, i) => mask & (1 << i)); if (sub.length > 6) continue;
+    if (!items.every(it => sub.some(p => it.stores.includes(p.type)))) continue;
+    if (best && sub.length > best.order.length + 1) continue;
+    for (const order of perms(sub)) {
+      let walk = 0, prev = start; order.forEach(p => { walk += walkMin(prev, p); prev = p; });
+      // 상품은 순서상 처음 만나는 매장에 배정
+      const asg = order.map(() => []); items.forEach(it => { const k = order.findIndex(p => it.stores.includes(p.type)); asg[k].push(it.id); });
+      if (asg.some(a => !a.length)) continue;
+      const stay = asg.reduce((s, a) => s + STAY_BASE + STAY_PER_ITEM * a.length, 0);
+      const total = walk + stay;
+      if (!best || total < best.total || (total === best.total && order.length < best.order.length)) best = { order: order.map(p => p.id), asg, walk, stay, total };
+    }
+  }
+  return best;
+}
+function makePlan() {
+  const set = S.set, start = startOf(set.start);
+  let items = S.items.filter(i => i.status === 'saved' && (set.scope === 'all' || i.must));
+  if (!items.length) { S.plan = null; return; }
+  let r = bestRoute(items, start), dropped = [];
+  if (r && set.budget && r.total > set.budget) {
+    // 시간을 넘으면 '꼭 볼 것'만으로 다시 계산한 값을 같이 보여 준다
+    const must = items.filter(i => i.must); const r2 = must.length ? bestRoute(must, start) : null;
+    if (r2 && r2.total < r.total) dropped = items.filter(i => !i.must).map(i => i.id), r.alt = r2.total;
+  }
+  S.plan = r ? { ...r, start: start.id, at: Date.now(), over: !!(set.budget && r.total > set.budget), dropCount: dropped.length } : null;
+}
+
+/* ---------- 지도 ---------- */
+function mapSvg(plan, cur = -1) {
+  const start = plan ? startOf(plan.start) : startOf(S.set.start);
+  const pts = plan ? [start, ...plan.order.map(place)] : [start];
+  const used = new Set(plan ? plan.order : []);
+  let s = `<svg viewBox="0 0 150 100" role="img" aria-label="예시 지도">`;
+  // 블록과 길
+  s += `<rect width="150" height="100" fill="#F6F6F4"/>`;
+  [[4, 4, 38, 14], [48, 4, 50, 8], [104, 4, 42, 26], [4, 32, 38, 16], [78, 22, 20, 12], [4, 58, 26, 8], [40, 56, 50, 22], [104, 70, 42, 26], [4, 92, 20, 6], [44, 86, 46, 10]].forEach(([x, y, w, h]) => s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="#ECECE8"/>`);
+  s += `<path d="M0 20H150M0 52H150M0 82H150M46 0V100M100 0V100M20 52L46 20" stroke="#fff" stroke-width="5" fill="none"/>`;
+  s += `<path d="M0 50H150" stroke="#9FD3A5" stroke-width="1.6" stroke-dasharray="4 2" fill="none" opacity=".9"/>`;
+  s += `<text x="4" y="47" font-size="3.4" fill="#7FA985" font-weight="600">2호선</text>`;
+  // 출발점 후보(역)
+  STARTS.filter(x => x.id !== 'ym').forEach(st => s += `<g><rect x="${st.x - 9}" y="${st.y + 3}" width="18" height="5.4" rx="2.7" fill="#fff" stroke="#9FD3A5" stroke-width=".6"/><text x="${st.x}" y="${st.y + 6.9}" font-size="3.4" text-anchor="middle" fill="#3F7A47" font-weight="700">${st.name}</text></g>`);
+  // 동선
+  if (plan && pts.length > 1) s += `<polyline points="${pts.map(p => p.x + ',' + p.y).join(' ')}" fill="none" stroke="#111" stroke-width="1.3" stroke-linejoin="round" stroke-dasharray="${''}"/>`;
+  // 쓰지 않는 매장
+  PLACES.filter(p => !used.has(p.id)).forEach(p => s += `<circle cx="${p.x}" cy="${p.y}" r="1.8" fill="#C9CBD1"/>`);
+  // 출발
+  s += `<circle cx="${start.x}" cy="${start.y}" r="3.2" fill="#fff" stroke="#111" stroke-width="1.2"/>`;
+  // 들를 매장
+  if (plan) plan.order.forEach((id, i) => { const p = place(id), c = i === cur ? '#FF4FA3' : (cur > i ? '#9A9EA6' : '#111');
+    s += `<g><circle cx="${p.x}" cy="${p.y}" r="${i === cur ? 5 : 4.2}" fill="${c}" stroke="#fff" stroke-width="1"/><text x="${p.x}" y="${p.y + 1.5}" font-size="4.2" text-anchor="middle" fill="#fff" font-weight="700">${i + 1}</text>
+      <text x="${p.lab === 'b' ? p.x : p.x > 118 ? p.x - 6 : p.x + 6}" y="${p.lab === 'b' ? p.y + 9 : p.y + 1.3}" font-size="3.6" text-anchor="${p.lab === 'b' ? 'middle' : p.x > 118 ? 'end' : 'start'}" fill="#111" font-weight="700" paint-order="stroke" stroke="#F6F6F4" stroke-width="1.8">${esc(p.name)}</text></g>`; });
+  return s + '</svg>';
+}
+
+/* ---------- 화면 ---------- */
+function vItems() {
+  const act = S.items.filter(i => i.status === 'saved'), done = S.items.filter(i => i.status !== 'saved');
+  const list = act.filter(i => ui.filter === 'all' || (ui.filter === 'must' ? i.must : !i.must)).sort((a, b) => (b.must - a.must) || (b.at - a.at));
+  const mustN = act.filter(i => i.must).length;
+  return `<header class="top"><span class="logo">들름<i>.</i></span></header>
+  <div class="wrap">
+    <div class="seg" style="margin-top:4px"><button class="${ui.filter === 'all' ? 'on' : ''}" data-act="filter" data-v="all">전체 ${act.length}</button><button class="${ui.filter === 'must' ? 'on' : ''}" data-act="filter" data-v="must">꼭 볼 것 ${mustN}</button><button class="${ui.filter === 'nice' ? 'on' : ''}" data-act="filter" data-v="nice">있으면 ${act.length - mustN}</button></div>
+    ${list.length ? `<ul class="list" style="margin-top:16px">${list.map(row).join('')}</ul>` : `<div class="empty"><b>담은 상품이 없어요</b>+ 버튼으로 살 것을 추가해요.</div>`}
+    ${done.length ? `<button class="fold" data-act="toggle-done">다녀온 상품 ${done.length} <span style="display:inline-flex;transform:rotate(${ui.showDone ? 90 : 0}deg)">${I.chev}</span></button>${ui.showDone ? `<ul class="list" style="margin-top:8px">${done.sort((a, b) => b.at - a.at).map(row).join('')}</ul>` : ''}` : ''}
+  </div>
+  <button class="fab" data-act="add" aria-label="상품 추가">${I.plus}</button>
+  <div class="dock"><button class="btn" data-act="go-plan" ${act.length ? '' : 'disabled'}>동선 짜기 · ${act.length}개</button></div>`;
+}
+function row(i) {
+  const st = { bought: '샀어요', seen: '봤어요', none: '없었어요' }[i.status];
+  return `<li class="it" data-act="edit" data-id="${i.id}"><span class="cat c-${i.cat}">${CAT_SHORT[i.cat]}</span><span class="t"><span class="br">${esc(i.brand)}</span><b>${esc(i.name)}</b>
+    <span class="st">${i.must && i.status === 'saved' ? '<em class="tag must" style="font-style:normal">꼭</em>' : ''}${st ? `<em class="tag ${i.status}" style="font-style:normal">${st}</em>` : ''}${i.stores.map(t => `<span class="tag">${typeName(t)}</span>`).join('')}</span>
+    ${i.memo ? `<p class="memo">${esc(i.memo)}</p>` : ''}</span></li>`;
+}
+function vPlan() {
+  if (S.trip) return vTrip();
+  const set = S.set, p = S.plan, act = S.items.filter(i => i.status === 'saved');
+  const itemOf = id => S.items.find(i => i.id === id);
+  let out = `<header class="top"><h1>동선</h1></header><div class="wrap">
+    <div class="field" style="margin-top:4px"><p>어디서 출발해요?</p><div class="chips">${STARTS.map(s => `<button class="chip${set.start === s.id ? ' on' : ''}" data-act="set" data-k="start" data-v="${s.id}">${s.name}</button>`).join('')}</div></div>
+    <div class="field"><p>쓸 수 있는 시간</p><div class="seg">${BUDGETS.map(([v, t]) => `<button class="${set.budget === v ? 'on' : ''}" data-act="set" data-k="budget" data-v="${v}">${t}</button>`).join('')}</div></div>
+    <div class="field"><p>볼 상품</p><div class="seg"><button class="${set.scope === 'all' ? 'on' : ''}" data-act="set" data-k="scope" data-v="all">전부 ${act.length}</button><button class="${set.scope === 'must' ? 'on' : ''}" data-act="set" data-k="scope" data-v="must">꼭 볼 것만 ${act.filter(i => i.must).length}</button></div></div>`;
+  if (!p) {
+    out += `<div class="map">${mapSvg(null)}<span class="note">예시 지도 · 실제 위치와 달라요</span></div>
+      <div class="empty" style="padding:28px 0"><b>${act.length ? '볼 상품을 골랐어요' : '담은 상품이 없어요'}</b>${act.length ? '아래 버튼을 누르면 들를 순서가 나와요.' : '상품 탭에서 살 것을 먼저 담아요.'}</div></div>
+      <div class="dock"><button class="btn" data-act="make" ${act.length ? '' : 'disabled'}>동선 만들기</button></div>`;
+    return out;
+  }
+  const start = startOf(p.start);
+  out += `<div class="sum"><div><b>${p.order.length}곳</b><span>들를 매장</span></div><div><b>${hm(p.walk)}</b><span>걷는 시간</span></div><div><b>${hm(p.total)}</b><span>전체 예상</span></div></div>
+    ${p.over ? `<div class="warn"><span>${BUDGETS.find(b => b[0] === set.budget)[1]}을 넘어요.${p.alt ? ` 꼭 볼 것만 보면 ${hm(p.alt)}이에요.` : ''}</span>${p.alt && set.scope === 'all' ? '<button data-act="set" data-k="scope" data-v="must">꼭 볼 것만</button>' : ''}</div>` : ''}
+    <div class="map">${mapSvg(p)}<span class="note">예시 지도 · 직선 거리로 계산</span></div>
+    <h2 class="h">들를 순서 <small>둘러보기 매장당 ${STAY_BASE}분 + 상품당 ${STAY_PER_ITEM}분</small></h2>
+    <ol class="stops"><li class="stop"><span class="n"><i class="st">출</i></span><div class="c"><b>${start.name}</b><p class="k">출발</p></div></li>`;
+  let prev = start;
+  p.order.forEach((id, k) => { const pl = place(id), w = walkMin(prev, pl); prev = pl;
+    out += `<p class="walk">${I.walk}걸어서 ${w}분</p><li class="stop"><span class="n"><i>${k + 1}</i></span><div class="c"><b>${esc(pl.name)}</b><p class="k">${esc(pl.near)} · 둘러보기 ${STAY_BASE + STAY_PER_ITEM * p.asg[k].length}분</p><ul>${p.asg[k].map(iid => { const it = itemOf(iid); return it ? `<li>${esc(it.brand)} ${esc(it.name)}${it.must ? ' <span class="tag must" style="padding:0 5px;font-size:11px">꼭</span>' : ''}</li>` : ''; }).join('')}</ul></div></li>`; });
+  out += `</ol></div><div class="dock"><button class="btn line" data-act="make">다시 짜기</button><button class="btn" data-act="go">출발하기</button></div>`;
+  return out;
+}
+function vTrip() {
+  const t = S.trip, p = t.plan, cur = t.cur, pl = place(p.order[cur]);
+  const itemOf = id => S.items.find(i => i.id === id);
+  const ids = p.asg[cur], last = cur === p.order.length - 1;
+  const left = ids.filter(id => !t.res[id]).length;
+  return `<header class="top"><h1>${cur + 1} / ${p.order.length}번째 매장</h1><button style="font-size:14px;font-weight:600;color:var(--sub)" data-act="stop-trip">그만하기</button></header>
+  <div class="wrap">
+    <div class="prog">${p.order.map((_, i) => `<i class="${i < cur ? 'd' : i === cur ? 'c' : ''}"></i>`).join('')}</div>
+    <div class="now"><p class="lbl">지금 들를 곳</p><h3>${esc(pl.name)}</h3><p class="k">${esc(pl.near)}${cur ? ` · 이전 매장에서 걸어서 ${walkMin(place(p.order[cur - 1]), pl)}분` : ` · ${startOf(p.start).name}에서 걸어서 ${walkMin(startOf(p.start), pl)}분`}</p></div>
+    <div class="map">${mapSvg(p, cur)}<span class="note">예시 지도</span></div>
+    <h2 class="h">여기서 볼 상품 <small>${left ? `남은 ${left}개` : '다 확인했어요'}</small></h2>
+    <ul class="ck" style="margin-top:0">${ids.map(id => { const it = itemOf(id); if (!it) return ''; const v = t.res[id];
+      return `<li><p class="nm">${esc(it.brand)} ${esc(it.name)}</p>${it.memo ? `<p class="mm">${esc(it.memo)}</p>` : ''}<div class="seg"><button class="${v === 'seen' ? 'on' : ''}" data-act="res" data-id="${id}" data-v="seen">봤어요</button><button class="${v === 'bought' ? 'on b' : ''}" data-act="res" data-id="${id}" data-v="bought">샀어요</button><button class="${v === 'none' ? 'on n' : ''}" data-act="res" data-id="${id}" data-v="none">없었어요</button></div></li>`; }).join('')}</ul>
+  </div>
+  <div class="dock">${cur ? '<button class="btn line" data-act="prev-stop">이전</button>' : ''}<button class="btn" data-act="${last ? 'finish' : 'next-stop'}">${last ? '다녀왔어요' : `다음 매장 · ${esc(place(p.order[cur + 1]).name)}`}</button></div>`;
+}
+function vLog() {
+  const trips = S.trips.slice().sort((a, b) => b.at - a.at);
+  return `<header class="top"><h1>기록</h1></header><div class="wrap">
+    ${trips.length ? trips.map(tr => { const c = k => Object.values(tr.res).filter(v => v === k).length, open = ui.open === tr.id;
+      return `<div class="trip" data-act="open-trip" data-id="${tr.id}"><p class="d">${md(tr.at)} · ${esc(startOf(tr.start).name)} 출발 · 예상 ${hm(tr.min)}</p><b>${tr.stops.map(id => place(id).name).join(' → ')}</b>
+        <div class="r">${c('bought') ? `<span class="tag bought">샀어요 ${c('bought')}</span>` : ''}${c('seen') ? `<span class="tag seen">봤어요 ${c('seen')}</span>` : ''}${c('none') ? `<span class="tag none">없었어요 ${c('none')}</span>` : ''}${tr.skip ? `<span class="tag">못 봤어요 ${tr.skip}</span>` : ''}</div>
+        ${open ? `<div class="more">${tr.items.map(it => `<div>${esc(it.brand)} ${esc(it.name)} <span>· ${{ bought: '샀어요', seen: '봤어요', none: '없었어요' }[tr.res[it.id]] || '못 봤어요'}</span></div>`).join('')}</div>` : ''}</div>`; }).join('')
+      : '<div class="empty"><b>다녀온 기록이 없어요</b>동선에서 출발하고 끝내면 여기에 남아요.</div>'}
+  </div>`;
+}
+function render() {
+  const v = ui.tab === 'items' ? vItems() : ui.tab === 'plan' ? vPlan() : vLog();
+  $('#app').innerHTML = v;
+  $('#tabs').innerHTML = [['items', I.bag, '상품'], ['plan', I.route, S.trip ? '이동 중' : '동선'], ['log', I.clock, '기록']].map(([k, ic, t]) => `<button class="${ui.tab === k ? 'on' : ''}" data-act="tab" data-v="${k}">${ic}${t}</button>`).join('');
+}
+
+/* ---------- 상품 추가·수정 시트 ---------- */
+let F = null;
+function guessStores(link) { const u = String(link || '').toLowerCase(); return STORE_TYPES.filter(t => t.dom.test(u)).map(t => t.id); }
+function openSheet(html) { $('#sheet').innerHTML = '<div class="grab"></div>' + html; $('#sheet').classList.add('on'); $('#dim').classList.add('on'); }
+function closeSheet() { $('#sheet').classList.remove('on'); $('#dim').classList.remove('on'); F = null; }
+function itemSheet(it) {
+  F = it ? { ...it, stores: [...it.stores] } : { id: '', name: '', brand: '', cat: 'beauty', stores: [], must: true, memo: '', link: '', status: 'saved' };
+  drawSheet();
+}
+function drawSheet(keepFocus) {
+  const f = F;
+  openSheet(`<h3>${f.id ? '상품 고치기' : '상품 추가'}</h3>
+    <label class="f"><span>상품 링크 (없어도 돼요)</span><input id="fLink" inputmode="url" placeholder="쇼핑몰 링크 붙여넣기" value="${esc(f.link)}"><small class="hint" id="fGuess">${f.guessed ? esc(f.guessed) : ''}</small></label>
+    <label class="f"><span>상품 이름</span><input id="fName" placeholder="예: 쥬시 래스팅 틴트 25" value="${esc(f.name)}"></label>
+    <label class="f"><span>브랜드</span><input id="fBrand" placeholder="예: 롬앤" value="${esc(f.brand)}"></label>
+    <div class="f"><span>종류</span><div class="chips">${CATS.map(([k, t]) => `<button class="chip${f.cat === k ? ' on' : ''}" data-act="f-cat" data-v="${k}">${t}</button>`).join('')}</div></div>
+    <div class="f"><span>볼 수 있는 곳 (여러 개 골라도 돼요)</span><div class="chips">${STORE_TYPES.map(t => `<button class="chip${f.stores.includes(t.id) ? ' on' : ''}" data-act="f-store" data-v="${t.id}">${t.name}</button>`).join('')}</div></div>
+    <div class="sw"><span><b>꼭 볼 것</b><small>시간이 모자라면 이것부터 남겨요</small></span><button class="tg${f.must ? ' on' : ''}" data-act="f-must" aria-label="꼭 볼 것"></button></div>
+    <label class="f" style="margin-top:6px"><span>메모</span><input id="fMemo" placeholder="예: 240 신어 보기" value="${esc(f.memo)}"></label>
+    ${f.id && f.status !== 'saved' ? `<div class="sw"><span><b>다시 볼 상품으로</b><small>지금 표시: ${{ bought: '샀어요', seen: '봤어요', none: '없었어요' }[f.status]}</small></span><button class="tg" data-act="f-reset" aria-label="다시 볼 상품으로"></button></div>` : ''}
+    <div class="row2"><button class="btn line" data-act="close">취소</button><button class="btn" data-act="f-save">저장</button></div>
+    ${f.id ? `<button class="del" data-act="f-del">${I.trash}삭제</button>` : ''}`);
+  const sync = () => { F.link = $('#fLink').value; F.name = $('#fName').value; F.brand = $('#fBrand').value; F.memo = $('#fMemo').value; };
+  ['#fLink', '#fName', '#fBrand', '#fMemo'].forEach(s => $(s).addEventListener('input', sync));
+  $('#fLink').addEventListener('change', () => { sync(); const g = guessStores(F.link); if (g.length) { g.forEach(x => { if (!F.stores.includes(x)) F.stores.push(x); }); F.guessed = `링크 주소를 보고 ${g.map(typeName).join(', ')}을 골랐어요`; drawSheet(); } });
+  if (keepFocus) { const e = $(keepFocus); e && e.focus(); }
+}
+
+/* ---------- 동작 ---------- */
+const A = {
+  tab: e => { ui.tab = e.dataset.v; render(); scrollTo(0, 0); },
+  filter: e => { ui.filter = e.dataset.v; render(); },
+  'toggle-done': () => { ui.showDone = !ui.showDone; render(); },
+  add: () => itemSheet(null),
+  edit: e => itemSheet(S.items.find(i => i.id === e.dataset.id)),
+  close: () => closeSheet(),
+  'f-cat': e => { F.cat = e.dataset.v; drawSheet(); },
+  'f-store': e => { const v = e.dataset.v; F.stores = F.stores.includes(v) ? F.stores.filter(x => x !== v) : [...F.stores, v]; drawSheet(); },
+  'f-must': () => { F.must = !F.must; drawSheet(); },
+  'f-reset': () => { F.status = 'saved'; drawSheet(); toast('다시 볼 상품으로 옮겨요'); },
+  'f-save': () => {
+    if (!F.name.trim()) { toast('상품 이름을 적어 주세요'); $('#fName').focus(); return; }
+    if (!F.stores.length) { toast('볼 수 있는 곳을 하나 골라 주세요'); return; }
+    const it = { id: F.id || uid(), name: F.name.trim(), brand: F.brand.trim(), cat: F.cat, stores: F.stores, must: F.must, memo: F.memo.trim(), link: F.link.trim(), status: F.status || 'saved', at: F.at || Date.now() };
+    const k = S.items.findIndex(i => i.id === it.id); if (k >= 0) S.items[k] = it; else S.items.push(it);
+    S.plan = null; save(); closeSheet(); render(); toast(k >= 0 ? '고쳤어요' : '담았어요');
+  },
+  'f-del': () => { if (!confirm('이 상품을 지울까요?')) return; S.items = S.items.filter(i => i.id !== F.id); S.plan = null; save(); closeSheet(); render(); toast('지웠어요'); },
+  'go-plan': () => { ui.tab = 'plan'; if (!S.plan) makePlan(); save(); render(); scrollTo(0, 0); },
+  set: e => { const k = e.dataset.k; S.set[k] = k === 'budget' ? +e.dataset.v : e.dataset.v; if (S.plan) makePlan(); save(); render(); },
+  make: () => { makePlan(); save(); render(); },
+  go: () => { if (!S.plan) return; S.trip = { plan: S.plan, cur: 0, res: {}, at: Date.now() }; save(); render(); scrollTo(0, 0); },
+  res: e => { const t = S.trip, id = e.dataset.id; t.res[id] = t.res[id] === e.dataset.v ? undefined : e.dataset.v; if (!t.res[id]) delete t.res[id]; save(); render(); },
+  'next-stop': () => { S.trip.cur++; save(); render(); scrollTo(0, 0); },
+  'prev-stop': () => { S.trip.cur--; save(); render(); scrollTo(0, 0); },
+  'stop-trip': () => { if (!confirm('이번 동선을 그만할까요? 지금까지 표시한 것만 기록에 남아요.')) return; endTrip(); },
+  finish: () => endTrip(),
+  'open-trip': e => { ui.open = ui.open === e.dataset.id ? null : e.dataset.id; render(); }
+};
+function endTrip() {
+  const t = S.trip, p = t.plan, ids = p.asg.flat();
+  const items = ids.map(id => S.items.find(i => i.id === id)).filter(Boolean).map(i => ({ id: i.id, brand: i.brand, name: i.name }));
+  S.items.forEach(i => { if (t.res[i.id]) i.status = t.res[i.id] === 'none' ? 'saved' : t.res[i.id]; });
+  const skip = ids.filter(id => !t.res[id]).length;
+  S.trips.push({ id: 't' + Date.now().toString(36), at: t.at, start: p.start, stops: p.order.slice(0, Math.max(t.cur + 1, 1)), min: p.total, res: { ...t.res }, items, skip });
+  S.trip = null; S.plan = null; save(); ui.tab = 'log'; render(); scrollTo(0, 0); toast('기록에 남겼어요');
+}
+document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el || !A[el.dataset.act]) return; e.preventDefault(); A[el.dataset.act](el); });
+render();
+</script>
+</body>
+</html>
