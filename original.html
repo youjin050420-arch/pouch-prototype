@@ -2046,7 +2046,6 @@ VIEWS.item = id => {
       ${r.shade || r.pal ? `<p class="d-shade">${swatch(r, 'lg')}${esc(r.shade)}${r.pal ? ` <span class="bd hold">${panStat(r).n}구 팔레트</span>` : ''}</p>` : ''}
       <p class="d-price">${r.price ? won(r.price) : '<span class="muted" style="font-size:16px;font-weight:500">가격 정보 없음</span>'}${r.listPrice && r.price && r.listPrice > r.price ? `<s>${won(r.listPrice)}</s>` : ''}</p>${r.price && r.priceNote ? `<small class="price-origin">${esc(r.priceNote)}</small>` : ''}
       <p class="d-src"><span>${esc(drawerOf(r) ? drawerOf(r).name : '서랍 없음')} · ${md(r.createdAt)} 담음</span></p></div>
-    ${buddyCard(r)}
     ${priceSec(r)}
     ${trashKind(r) ? `<div class="sec"><div class="msg err"><b>${r.failed ? '샀는데 실패한 제품이에요 · 휴지통에 있어요' : '패스한 제품이에요 · 기록은 그대로 남겨 둬요'}</b>${esc(whyText(r) || '이유를 남기지 않았어요')}<div class="btn-row"><button class="btn line sm" data-act="why" data-id="${esc(r.id)}" data-k="${r.failed ? 'fail' : 'pass'}">${whyText(r) ? '이유 고치기' : '이유 남기기'}</button><button class="btn line sm" data-act="restore" data-id="${esc(r.id)}">${r.failed ? '실패 표시 취소' : '다시 고민하기'}</button></div></div></div>` : ''}
     <div class="sec"><div class="stepper">${STAGES.map(([k, t], i) => `<div class="${i <= idx ? 'done' : ''}${i === idx ? ' now' : ''}"><i>${i < idx || st === 'bought' ? '✓' : i + 1}</i>${t}</div>`).join('')}</div></div>
@@ -2060,6 +2059,7 @@ VIEWS.item = id => {
         ${r.memo ? `<div class="card soft note">${esc(r.memo)}</div>` : ''}
         ${r.skin ? `<p class="hint">기록 당시 피부: ${esc(skinText(r.skin))}</p>` : ''}</div>`
       : `<div class="msg"><b>아직 테스트 기록이 없어요</b>매장에서 발라 보고 남겨요.</div>`}</div>
+    ${buddyCard(r)}
     ${(() => {
       const id = esc(r.id);
       if (!tested) return `<div class="cta"><div class="cta-in"><button class="btn rose" data-act="go" data-h="#/record/${id}">테스트 기록하기</button></div></div>`;
