@@ -2090,7 +2090,7 @@ function recForm(r, w) {
   return `
     ${keys.map(k => `<div class="blk ev"><div class="ev-h">${LBL[k]}${LATER[k] ? '<small>나중에 확인해도 돼요</small>' : ''}</div>
       <div class="faces">${RATES.map(x => `<button class="v${x.v}${w.rates[k] === x.v ? ' on' : ''}" data-act="rate" data-k="${k}" data-v="${x.v}" aria-pressed="${w.rates[k] === x.v}">${rateSvg(x.m)}${x.s}</button>`).join('')}</div>
-      ${k === 'finish' && fopts.length ? `<div class="wrapchips" style="margin-top:4px">${fopts.map(o => `<button class="chip sm${w.feels.includes(o) ? ' on' : ''}" data-act="feel" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div>` : ''}${k === toneKey ? shiftHtml(r, w) + toneDetail : ''}</div>`).join('')}
+      ${k === 'finish' && fopts.length ? `<div class="wrapchips" style="margin-top:4px">${fopts.map(o => `<button class="chip sm${w.feels.includes(o) ? ' on' : ''}" data-act="feel" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div>` : ''}${k === toneKey ? toneDetail : ''}</div>`).join('')}
     <div class="blk"><h3>어디에, 언제 봤나요?</h3><div class="wrapchips">${AREAS.map(o => `<button class="chip sm${w.area === o ? ' on' : ''}" data-act="cond" data-k="area" data-v="${esc(o)}">${o}</button>`).join('')}</div>
       <div class="wrapchips">${TIMES.map(o => `<button class="chip sm${w.time === o ? ' on' : ''}" data-act="cond" data-k="time" data-v="${esc(o)}">${o}</button>`).join('')}</div></div>
     ${traitHtml(r, w)}
