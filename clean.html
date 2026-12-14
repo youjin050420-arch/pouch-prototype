@@ -1331,7 +1331,6 @@ function gnbHtml(cur) {
   const t = [['home', '#/', '홈'], ['pouch', '#/pouch', '내 파우치'], ['plan', '#/plan', '쇼핑리스트'], ['my', '#/my', '마이']];
   return `<div class="gnb-in"><a class="logo" href="#/" aria-label="파우치 홈"><span class="logo-word">pouch</span></a>
     <nav class="gnb-tabs">${t.map(([k, h, n]) => `<a href="${h}" class="${cur === k ? 'on' : ''}">${n}</a>`).join('')}</nav><div class="sp"></div>
-    <button class="ib" data-act="search-focus" aria-label="검색">${I.search}</button>
     <a class="btn rose gnb-add" href="#/add">${I.plus}제품 담기</a></div>`;
 }
 function tabbarHtml(cur) {
