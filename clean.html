@@ -1369,7 +1369,7 @@ function dcard(d) {
 function pcard(r, opt = {}) {
   const keys = EVALS[r.cat] || EVALS['기타'], rk = keys.filter(k => r.rates && r.rates[k]), dl = daysLeft(r);
   return `<button class="pc${r.decision === 'pass' ? ' dim' : ''}" data-act="open" data-id="${esc(r.id)}">
-    <span class="pc-img"${r.drawer && drawers.some(d => d.id === r.drawer) ? ` data-tone="${drawerTone(r.drawer)}"` : ""}>${imgTag(r)}${opt.rank ? `<span class="rk">${opt.rank}</span>` : badge(r)}</span>
+    <span class="pc-img" data-tone="${drawerTone(r.drawer && drawers.some(d => d.id === r.drawer) ? r.drawer : "none")}">${imgTag(r)}${opt.rank ? `<span class="rk">${opt.rank}</span>` : badge(r)}</span>
     <span class="pc-b">${esc(r.brand || '브랜드')}</span><span class="pc-n">${esc(r.name)}</span>
     ${r.shade ? `<span class="pc-s">${swatch(r)}<span>${esc(r.shade)}</span></span>` : r.linkOnly ? `<span class="pc-s"><span style="color:var(--rose-d);font-weight:600">${esc(r.shop || '')} 링크 보관</span></span>` : ''}
     <span class="pc-p">${r.price ? won(r.price) : '<span class="muted small" style="font-weight:500">가격 정보 없음</span>'}${r.listPrice && r.price && r.listPrice > r.price ? `<s>${won(r.listPrice)}</s>` : ''}</span>
@@ -2131,7 +2131,7 @@ VIEWS.item = id => {
   const row = (k, v) => `<dt>${k}</dt><dd class="${v ? '' : 'un'}">${v ? esc(v) : '미확인'}</dd>`;
   const tested = hasTest(r);
   return `${topbar('', { right: `<button class="ib" data-act="item-menu" data-id="${esc(r.id)}" aria-label="더보기">${I.more}</button>` })}
-    <div class="hero-img"${r.drawer && drawers.some(d => d.id === r.drawer) ? ` data-tone="${drawerTone(r.drawer)}"` : ""}>${imgTag(r)}${navDots(r.id)}${heroCam(r)}</div>
+    <div class="hero-img" data-tone="${drawerTone(r.drawer && drawers.some(d => d.id === r.drawer) ? r.drawer : "none")}">${imgTag(r)}${navDots(r.id)}${heroCam(r)}</div>
     ${r.linkOnly ? `<div class="sec" style="padding-top:16px"><div class="msg info"><b>링크만 보관한 상품이에요</b>사진과 컬러 정보가 없는 링크예요.
       <div class="btn-row"><a class="btn rose sm" href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.shop || '상품')} 페이지 열기</a><button class="btn line sm" data-act="edit-info" data-id="${esc(r.id)}">정보 직접 채우기</button></div>
       <button class="link" style="padding:8px 0 0;min-height:0;font-size:13px" data-act="link-retry" data-id="${esc(r.id)}">정보 다시 불러오기</button></div></div>` : ''}
@@ -4199,7 +4199,7 @@ html body:not(._x):not(._y):not(._z)[data-dcolor] .wrap > .card.soft:first-child
 html body:not(._a):not(._b):not(._c) .pc-img[data-tone=blue],html body:not(._a):not(._b):not(._c) .hero-img[data-tone=blue]{background:var(--blue-soft)!important;border-color:transparent!important}
 html body:not(._a):not(._b):not(._c) .pc-img[data-tone=pink],html body:not(._a):not(._b):not(._c) .hero-img[data-tone=pink]{background:var(--pink-soft)!important;border-color:transparent!important}
 html body:not(._a):not(._b):not(._c) .pc-img[data-tone=lilac],html body:not(._a):not(._b):not(._c) .hero-img[data-tone=lilac]{background:var(--lilac-soft)!important;border-color:transparent!important}
-html body .pc-img[data-tone] img.cut-art,html body .hero-img[data-tone] img.cut-art{mix-blend-mode:multiply}
+html body .pc-img[data-tone] img.cut-art,html body .hero-img[data-tone] img.cut-art,html body .pc-img[data-tone] img.cut-plain,html body .hero-img[data-tone] img.cut-plain{mix-blend-mode:multiply}
 </style>
 <style id="own-shade">
 .opt-own{margin-top:18px;padding-top:16px;border-top:1px solid var(--line,#EDEDED)}
