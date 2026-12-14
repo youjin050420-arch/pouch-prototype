@@ -1276,7 +1276,7 @@ function dcard(d) {
 function pcard(r, opt = {}) {
   const keys = EVALS[r.cat] || EVALS['기타'], rk = keys.filter(k => r.rates && r.rates[k]), dl = daysLeft(r);
   return `<button class="pc${r.decision === 'pass' ? ' dim' : ''}" data-act="open" data-id="${esc(r.id)}">
-    <span class="pc-img">${imgTag(r)}${opt.rank ? `<span class="rk">${opt.rank}</span>` : badge(r)}${r.shade && (r.swatchImg || r.hex) ? swatch(r, "big") : ""}</span>
+    <span class="pc-img">${imgTag(r)}${opt.rank ? `<span class="rk">${opt.rank}</span>` : badge(r)}</span>
     <span class="pc-b">${esc(r.brand || '브랜드')}</span><span class="pc-n">${esc(r.name)}</span>
     ${r.shade ? `<span class="pc-s">${swatch(r)}<span>${esc(r.shade)}</span></span>` : r.linkOnly ? `<span class="pc-s"><span style="color:var(--rose-d);font-weight:600">${esc(r.shop || '')} 링크 보관</span></span>` : ''}
     <span class="pc-p">${r.price ? won(r.price) : '<span class="muted small" style="font-weight:500">가격 정보 없음</span>'}${r.listPrice && r.price && r.listPrice > r.price ? `<s>${won(r.listPrice)}</s>` : ''}</span>
