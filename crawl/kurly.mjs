@@ -88,15 +88,20 @@ process.on('SIGTERM', async () => { await save(); process.exit(0); });
 
 // 새 상품을 먼저 보되, 저장한 메이크업 제품 가격 확인도 실행마다 조금씩 섞어요 (새 상품 20개마다 1개)
 const queue = []; { let s = 0; todo.forEach((n, i) => { queue.push([n, 'new']); if (i % 20 === 19 && s < stale.length) queue.push([stale[s++], 'refresh']); }); stale.slice(s).forEach(n => queue.push([n, 'refresh'])); }
+// 판매 안 함/오류가 100개 넘게 이어지면 접속이 막힌 것으로 보고, 그 구간은 '확인함'에서 빼고 멈춰요
+let streak = [], n = 0;
+const miss = no => { streak.push(no); if (streak.length >= 100) { streak.forEach(x => { delete state.seen[x]; }); console.log('읽지 못한 페이지가 100개 넘게 이어져서 멈춰요'); return true; } return false; };
 for (const [no, phase] of queue) {
   if (left() < GAP + 60e3) break;
+  if (++n % 500 === 0) console.log(n, JSON.stringify(done));
   const path = `/goods/${no}`;
   if (!robots.allow(path)) { state.seen[no] = 0; continue; }
   const r = await get(ORIGIN + path); await sleep(GAP);
   if (r.status === 404) { state.seen[no] = 0; if (state.items[no]) state.items[no].st = 'gone'; done.gone++; continue; }
   const x = r.status === 200 ? readPage(r.text) : null;
-  if (!x) { done.err++; if (r.status === 429 || r.status === 403) { console.log('요청이 막혀서 멈춰요', r.status); break; } continue; }
-  if (x.gone) { state.seen[no] = 0; if (state.items[no]) { state.items[no].st = 'gone'; state.items[no].d = today; } done.gone++; continue; }
+  if (!x) { done.err++; if (r.status === 429 || r.status === 403) { console.log('요청이 막혀서 멈춰요', r.status); break; } if (miss(no)) break; continue; }
+  if (x.gone) { state.seen[no] = 0; if (state.items[no]) { state.items[no].st = 'gone'; state.items[no].d = today; } done.gone++; if (miss(no)) break; continue; }
+  streak = [];
   if (!isMakeup(x)) { state.seen[no] = 0; delete state.items[no]; done.scanned++; continue; }
   state.seen[no] = 1;
   const old = state.items[no] || {}, h = (old.h || []).slice();
