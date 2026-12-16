@@ -2104,8 +2104,6 @@ VIEWS.home = () => {
     <div class="sec"><div class="sec-h"><h2>내 서랍</h2><button class="more" data-act="go" data-h="#/pouch">전체 보기${'<span style="width:16px">' + I.chev + '</span>'}</button></div>
       <div class="hscroll">${homeDrawerOrder(loose.length ? drawers.concat([{ id: 'none', name: '서랍 없는 제품', cat: '' }]) : drawers).map(dcard).join('')}
         <button class="dc new" data-act="new-drawer">${I.plus}새 서랍 만들기</button></div></div>
-    ${buys.length ? `<div class="sec"><div class="sec-h"><h2>쇼핑리스트</h2><button class="more" data-act="go" data-h="#/plan">${won(buys.reduce((s, r) => s + (+r.price || 0), 0)) || ''} 보기<span style="width:16px">${I.chev}</span></button></div>
-      <div>${buys.slice(0, 3).map(r => rowItem(r, `<span class="bd buy">${r.priority || '-'}순위</span>`)).join('')}</div></div>` : ''}
     <div class="sec"><div class="sec-h"><h2>최근 담은 제품</h2></div><div class="grid wide">${recent.map(r => pcard(r)).join('')}</div></div>`;
 };
 /* ---------- 내 파우치 ---------- */
