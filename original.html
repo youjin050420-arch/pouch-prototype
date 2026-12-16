@@ -1744,12 +1744,105 @@ const DAISO_SRC = ['https://raw.githubusercontent.com/youjin050420-arch/pouch-pr
 (async () => { for (const u of DAISO_SRC) { try { const r = await fetch(u, { cache: 'no-cache' }); if (!r.ok) continue; const j = await r.json(); if (!j || !Array.isArray(j.items)) continue;
   const have = new Set(CATALOG.items.map(x => x.u)); j.items.forEach(x => { if (x && x.u && x.n && !have.has(x.u)) { if (!x.id) x.id = 'ds' + ((x.a || [])[0] || ((x.k || [])[0] || [])[3] || String(x.u).replace(/\D/g, '').slice(-8)); CATALOG.items.push(x); if (x.b && !BRANDS.includes(x.b)) BRANDS.push(x.b); } });
   if (linkCids(true)) save(K.rec, records); if (['#/item', '#/add'].some(h => location.hash.startsWith(h))) rerender(); break; } catch { } } })();
+const KURLY_SRC = ['https://raw.githubusercontent.com/youjin050420-arch/pouch-prototype/main/data/kurly.json', './data/kurly.json'];
+(async () => { for (const u of KURLY_SRC) { try { const r = await fetch(u, { cache: 'no-cache' }); if (!r.ok) continue; const j = await r.json(); if (!j || !Array.isArray(j.items)) continue;
+  const have = new Set(CATALOG.items.map(x => x.u)); j.items.forEach(x => { if (x && x.u && x.n && !have.has(x.u)) { if (!x.id) x.id = 'ku' + String(x.u).replace(/\D/g, '').slice(-10); CATALOG.items.push(x); if (x.b && !BRANDS.includes(x.b)) BRANDS.push(x.b); } });
+  DEAL_IX = null; if (linkCids(true)) save(K.rec, records); if (['#/item', '#/add'].some(h => location.hash.startsWith(h))) rerender(); break; } catch { } } })();
 function liveOf(item) { const x = LIVE && item && LIVE.items[item.u]; if (x && (x.st === 'ok' || x.st === 'soldout') && x.p) return x;
   if (item && item.s && item.p && item.d) { const h = item.h && item.h.length ? item.h : [[item.d, item.p]]; return { st: item.st || 'ok', p: item.p, d: item.d, h, since: h[0][0], lo: Math.min(...h.map(y => y[1])) }; } return null; }
 function liveGone(item) { const x = LIVE && item && LIVE.items[item.u]; return !!(x && x.st === 'gone'); }
 const dayOf = t => { const d = typeof t === 'string' ? new Date(t + 'T00:00:00') : new Date(t); return isNaN(d) ? '' : md(d); };
 function catOf(r) { try { if (r && r.cid) { const c = CATALOG.items.find(x => x.id === r.cid); if (c) return c; } return catByUrl(r.url) || catByUrl(r.imgUrl) || catFind(r.brand, r.name); } catch { return null; } }
+
+let DEAL_IX = null;
+const DEAL_FROM = '2026-12-14';
+// 같은 제품인지 보는 열쇠: 브랜드 + 이름(괄호·'N종'·'택1'·용량·공백 뺌). 기획·세트 상품은 비교하지 않아요.
+function dealKey(b, n) {
+  const bb = String(b || '').toLowerCase().replace(/[^0-9a-z가-힣]/g, '');
+  let t = String(n || '').toLowerCase();
+  if (!bb || /기획|세트|증정|1\+1|더블|듀오/.test(t)) return '';
+  t = t.replace(/\[[^\]]*\]|\([^)]*\)/g, ' ').replace(/택\s*1/g, ' ').replace(/\d+\s*종(?![가-힣])/g, ' ').replace(/\d+(\.\d+)?\s*(g|ml)\b/g, ' ').replace(/^\s*new\s+/, ' ');
+  t = t.replace(/[^0-9a-z가-힣]/g, '');
+  if (t.startsWith(bb)) t = t.slice(bb.length);
+  return t.length >= 4 ? bb + '|' + t : '';
+}
+function sameItems(it) {
+  if (!it) return [];
+  if (!DEAL_IX || DEAL_IX.n !== CATALOG.items.length) { const m = new Map(); CATALOG.items.forEach(x => { if (x.set) return; const k = dealKey(x.b, x.n); if (!k) return; if (!m.has(k)) m.set(k, []); m.get(k).push(x); }); DEAL_IX = { n: CATALOG.items.length, m }; }
+  const k = dealKey(it.b, it.n); if (!k) return [];
+  const shopOf = x => x.s || (x.b + ' 공식몰');
+  return (DEAL_IX.m.get(k) || []).filter(x => x !== it && shopOf(x) !== shopOf(it));
+}
+// 가격 기록 하나 정리: 지금, 평소(최근 30일 동안 가장 오래 유지된 가격), 기록 중 최저·최고
+function dealSeries(it) {
+  if (!it || liveGone(it)) return null;
+  const lv = liveOf(it); if (!lv || !lv.p) return null;
+  const d = lv.d || CATALOG.date; let h = (lv.h && lv.h.length ? lv.h : [[d, lv.p]]).filter(x => x && x[1] > 0);
+  if (!h.length) return null;
+  let since = lv.since || h[0][0];
+  // 공식몰 가격은 12월 14일에 읽는 방식(할인가 먼저)을 바꿔서, 그 전 기록은 비교에 쓰지 않아요
+  if (!it.s && since < DEAL_FROM) { const pre = h.filter(x => x[0] < DEAL_FROM), post = h.filter(x => x[0] >= DEAL_FROM);
+    h = post.length && post[0][0] === DEAL_FROM ? post : [[DEAL_FROM, pre[pre.length - 1][1]], ...post]; since = DEAL_FROM; }
+  const day = t => Date.parse(t + 'T00:00:00'), end = day(d) + 864e5, from = end - 30 * 864e5, held = new Map();
+  h.forEach(([t, p], i) => { const a = Math.max(day(t), from), b = i + 1 < h.length ? day(h[i + 1][0]) : end; if (b > a) held.set(p, (held.get(p) || 0) + (b - a)); });
+  let usual = lv.p, best = -1; held.forEach((ms, p) => { if (ms > best || (ms === best && p === lv.p)) { best = ms; usual = p; } });
+  return { s: it.s || (it.b + ' 공식몰'), u: it.u, p: lv.p, d, h, since, usual, lo: Math.min(...h.map(x => x[1]), lv.p), hi: Math.max(...h.map(x => x[1]), lv.p),
+    days: Math.max(1, Math.round((end - day(since)) / 864e5)), so: lv.st === 'soldout' };
+}
+function dealOf(r) {
+  const it = catOf(r); if (!it) return null;
+  const list = [it, ...sameItems(it)].map(dealSeries).filter(Boolean);
+  if (!list.length) return null;
+  const on = list.filter(x => !x.so), z = (on.length ? on : list).sort((a, b) => a.p - b.p)[0];
+  let st;
+  if (z.so) st = 'so';
+  else if (z.h.length < 2) st = z.days >= 7 ? 'same' : 'new';
+  // 기록이 7일보다 짧으면 '평소'를 말하기 어려워서, 직전 가격과만 비교해요
+  else if (z.days < 7) st = z.p < z.h[z.h.length - 2][1] ? 'down' : 'up';
+  else if (z.p < z.usual) st = 'good';
+  else if (z.p > z.usual) st = 'high';
+  else st = 'usual';
+  return { ...z, st, n: list.length };
+}
+function dealSpark(z) {
+  if (z.h.length < 2) return '';
+  const day = t => Date.parse(t + 'T00:00:00'), t0 = day(z.h[0][0]), t1 = day(z.d) + 864e5, W = 300, H = 36, pad = 4;
+  const x = t => ((t - t0) / (t1 - t0)) * W, y = p => z.hi === z.lo ? H / 2 : pad + (1 - (p - z.lo) / (z.hi - z.lo)) * (H - pad * 2);
+  let d = ''; z.h.forEach(([t, p], i) => { const X = x(day(t)).toFixed(1), Y = y(p).toFixed(1); d += i ? `H${X}V${Y}` : `M${X} ${Y}`; });
+  d += `H${W}`;
+  return `<svg class="dl-sp" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>
+    <div class="dl-ax"><span>${dayOf(z.h[0][0])}</span><span>${dayOf(z.d)}</span></div>`;
+}
+function dealHtml(r) {
+  const z = dealOf(r); if (!z) return '';
+  const prev = z.h.length > 1 ? z.h[z.h.length - 2][1] : z.p, chD = z.h[z.h.length - 1][0];
+  const head = {
+    good: `<em class="dl-pill">지금 사기 좋아요</em><b>평소보다 ${won(z.usual - z.p)} 싸요</b>`,
+    usual: z.p > z.lo ? `<b>평소 가격이에요</b><span class="dl-sub">최저가보다 ${won(z.p - z.lo)} 비싸요</span>` : `<b>평소 가격이에요</b>`,
+    high: `<b>평소보다 ${won(z.p - z.usual)} 비싸요</b>`,
+    same: `<b>${dayOf(z.since)}부터 가격이 그대로예요</b>`,
+    new: `<b>가격 기록 ${z.days}일째예요</b><span class="dl-sub">아직 바뀐 적 없어요</span>`,
+    so: `<b>지금은 품절이에요</b>`,
+    down: `<b>${dayOf(chD)}에 ${won(prev - z.p)} 내렸어요</b>`,
+    up: `<b>${dayOf(chD)}에 ${won(z.p - prev)} 올랐어요</b>`
+  }[z.st];
+  const low = (z.st === 'good' || z.st === 'down') && z.p <= z.lo ? ' <em class="dl-tag">기록 중 최저가</em>' : '';
+  const stat = (k, v, cls) => `<div class="dl-st${cls ? ' ' + cls : ''}"><span>${k}</span><b>${won(v)}</b></div>`;
+  const short = z.st === 'down' || z.st === 'up';
+  const stats = z.h.length > 1 ? `<div class="dl-sts">${stat('지금', z.p, z.st === 'good' ? 'on' : '')}${short ? stat('이전', prev) : stat('평소', z.usual)}${stat('최저', z.lo)}</div>` : '';
+  return `<div class="dl dl-${z.st}"><p class="dl-h">${head}${low}</p>${stats}${dealSpark(z)}<p class="dl-src">${esc(z.s)} 판매가 · ${dayOf(z.since)}부터 매일 확인</p></div>`;
+}
 function priceRows(r) {
+  const rows = priceRows0(r), it = catOf(r);
+  const extra = sameItems(it).map(x => { if (liveGone(x)) return null; const lv = liveOf(x); if (!lv || !lv.p) return null;
+    return { s: x.s || (x.b + ' 공식몰'), p: lv.p, note: dayOf(lv.d) + ' 판매가', t: Date.parse(lv.d + 'T00:00:00'), u: x.u, off: true, tags: lv.st === 'soldout' ? ['품절'] : [] }; }).filter(Boolean);
+  // 가격 흐름은 위 가격 판단에서 보여 주니, 줄에는 품절만 남겨요
+  const all = [...rows, ...extra].map(x => x.tags ? { ...x, tags: x.tags.filter(t => !/내렸어요|이후 최저가/.test(t)) } : x);
+  const by = new Map(); all.forEach(x => { if (!by.has(x.s) || (by.get(x.s).t || 0) <= (x.t || 0)) by.set(x.s, x); });
+  return [...by.values()].filter(x => x.p > 0).sort((a, b) => a.p - b.p);
+}
+function priceSec(r) { return dealHtml(r) + priceSec0(r); }
+function priceRows0(r) {
   const rows = [], it = catOf(r);
   if (it && !liveGone(it)) { const lv = liveOf(it), p = lv ? lv.p : +it.p, d = lv ? lv.d : (it.d || CATALOG.date), sname = it.s || it.b + ' 공식몰';
     if (p) { const tags = [];
@@ -1776,7 +1869,7 @@ function priceRows(r) {
   const by = new Map(); rows.forEach(x => { const k = x.s; if (!by.has(k) || (by.get(k).t || 0) <= (x.t || 0)) by.set(k, x); });
   return [...by.values()].filter(x => x.p > 0).sort((a, b) => a.p - b.p);
 }
-function priceSec(r) {
+function priceSec0(r) {
   const rows = priceRows(r), lo = rows.length > 1 && rows[0].p < rows[rows.length - 1].p ? rows[0].p : 0, q = [r.brand, r.name].filter(Boolean).join(' ');
   // 가격을 아는 곳만 보여 줘요 (가격 모르는 쇼핑몰·검색 링크는 숨김)
   const all = rows.filter(x => x.p > 0);
@@ -3799,5 +3892,24 @@ html body:not(._f1):not(._f2) .frill{border-radius:20px!important}
 <style id="detail-sech">html body:not(._a):not(._b):not(._c) main:has(.hero-img) .sec-h h2{font-size:18px!important;font-weight:600!important;line-height:26px!important}</style>
 <style id="d-div">.d-div{height:4px;background:#F3F3F5;margin:20px 0 0}
 #app > .d-div{transition:transform .22s ease}body.swiping #app > .d-div{transform:translateX(var(--sx));transition:none}</style>
+<style id="deal">
+.dl{margin-top:14px;padding:12px 14px;border:1px solid var(--line,#EDEDED);border-radius:12px;background:#fff}
+.dl-h{margin:0;display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:15px;line-height:22px;color:var(--ink,#111)}
+.dl-h b{font-weight:700}
+.dl-sub{font-size:13px;color:var(--sub,#767676);font-weight:500}
+.dl-pill,.dl-tag{flex:none;font-style:normal;font-size:11px;line-height:16px;font-weight:700;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.dl-pill{color:#fff;background:#FF4FA3}
+.dl-tag{color:#E8388C;background:#FFF0F7}
+.dl-sts{display:grid;grid-template-columns:repeat(3,1fr);margin-top:10px;border-top:1px solid var(--line,#EDEDED)}
+.dl-st{display:flex;flex-direction:column;gap:2px;padding-top:8px}
+.dl-st+.dl-st{padding-left:12px;border-left:1px solid var(--line,#EDEDED)}
+.dl-st span{font-size:12px;line-height:16px;color:var(--sub,#767676)}
+.dl-st b{font-size:14px;line-height:20px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink,#111)}
+.dl-st.on b{color:#E8388C}
+.dl-sp{display:block;width:100%;height:36px;margin-top:10px;color:#111}
+.dl-ax{display:flex;justify-content:space-between;font-size:11px;line-height:14px;color:var(--sub,#767676);margin-top:2px}
+.dl-src{margin:8px 0 0;font-size:12px;line-height:16px;color:var(--sub,#767676)}
+.dl + .pr-in{margin-top:10px}
+</style>
 </body>
 </html>
