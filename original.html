@@ -1796,7 +1796,7 @@ function dealOf(r) {
   const on = list.filter(x => !x.so), z = (on.length ? on : list).sort((a, b) => a.p - b.p)[0];
   let st;
   if (z.so) st = 'so';
-  else if (z.h.length < 2) st = z.days >= 7 ? 'same' : 'new';
+  else if (z.h.length < 2) return null; // 가격이 바뀐 적 없으면 보여 줄 게 없어요
   // 기록이 7일보다 짧으면 '평소'를 말하기 어려워서, 직전 가격과만 비교해요
   else if (z.days < 7) st = z.p < z.h[z.h.length - 2][1] ? 'down' : 'up';
   else if (z.p < z.usual) st = 'good';
@@ -1820,8 +1820,6 @@ function dealHtml(r) {
     good: `<em class="dl-pill">지금 사기 좋아요</em><b>평소보다 ${won(z.usual - z.p)} 싸요</b>`,
     usual: z.p > z.lo ? `<b>평소 가격이에요</b><span class="dl-sub">최저가보다 ${won(z.p - z.lo)} 비싸요</span>` : `<b>평소 가격이에요</b>`,
     high: `<b>평소보다 ${won(z.p - z.usual)} 비싸요</b>`,
-    same: `<b>${dayOf(z.since)}부터 가격이 그대로예요</b>`,
-    new: `<b>가격 기록 ${z.days}일째예요</b><span class="dl-sub">아직 바뀐 적 없어요</span>`,
     so: `<b>지금은 품절이에요</b>`,
     down: `<b>${dayOf(chD)}에 ${won(prev - z.p)} 내렸어요</b>`,
     up: `<b>${dayOf(chD)}에 ${won(z.p - prev)} 올랐어요</b>`
@@ -1830,7 +1828,8 @@ function dealHtml(r) {
   const stat = (k, v, cls) => `<div class="dl-st${cls ? ' ' + cls : ''}"><span>${k}</span><b>${won(v)}</b></div>`;
   const short = z.st === 'down' || z.st === 'up';
   const stats = z.h.length > 1 ? `<div class="dl-sts">${stat('지금', z.p, z.st === 'good' ? 'on' : '')}${short ? stat('이전', prev) : stat('평소', z.usual)}${stat('최저', z.lo)}</div>` : '';
-  return `<div class="dl dl-${z.st}"><p class="dl-h">${head}${low}</p>${stats}${dealSpark(z)}<p class="dl-src">${esc(z.s)} 판매가 · ${dayOf(z.since)}부터 매일 확인</p></div>`;
+  const sp = dealSpark(z), tg = sp ? `<button type="button" class="dl-more" aria-expanded="false" onclick="const b=this.closest('.dl'),o=b.classList.toggle('open');this.textContent=o?'그래프 접기':'그래프 보기';this.setAttribute('aria-expanded',o)">그래프 보기</button>` : '';
+  return `<div class="dl dl-${z.st}"><p class="dl-h">${head}${low}</p>${stats}<div class="dl-g">${sp}</div><div class="dl-foot"><p class="dl-src">${esc(z.s)} 판매가 기준</p>${tg}</div></div>`;
 }
 function priceRows(r) {
   const rows = priceRows0(r), it = catOf(r);
@@ -3908,7 +3907,11 @@ html body:not(._f1):not(._f2) .frill{border-radius:20px!important}
 .dl-st.on b{color:#E8388C}
 .dl-sp{display:block;width:100%;height:36px;margin-top:10px;color:#111}
 .dl-ax{display:flex;justify-content:space-between;font-size:11px;line-height:14px;color:var(--sub,#767676);margin-top:2px}
-.dl-src{margin:8px 0 0;font-size:12px;line-height:16px;color:var(--sub,#767676)}
+.dl-g{display:none}
+.dl.open .dl-g{display:block}
+.dl-foot{display:flex;align-items:center;gap:12px;margin-top:8px}
+.dl-src{flex:1;margin:0;font-size:12px;line-height:16px;color:var(--sub,#767676)}
+.dl-more{flex:none;min-height:32px;border:0;background:none;padding:0;font:inherit;font-size:13px;line-height:18px;font-weight:600;color:var(--ink2,#4A5565);text-decoration:underline;text-underline-offset:2px}
 .dl + .pr-in{margin-top:10px}
 </style>
 </body>
