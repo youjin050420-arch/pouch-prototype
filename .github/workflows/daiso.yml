@@ -1,9 +1,9 @@
 name: 다이소몰 메이크업 모으기
 
 on:
-  # 전체 확인을 시작할 때 아래 두 줄의 # 을 지워요 (6시간마다, 요청 간격 30초)
-  # schedule:
-  #   - cron: '40 */6 * * *'
+  # 6시간마다 이어서 확인해요 (요청 간격 30초)
+  schedule:
+    - cron: '40 */6 * * *'
   workflow_dispatch:
 
 permissions:

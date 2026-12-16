@@ -1,0 +1,35 @@
+name: 컬리 메이크업 모으기
+
+on:
+  schedule:
+    - cron: '10 2,8,14,20 * * *'   # 6시간마다 (한국 시간 5·11·17·23시 10분)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kurly
+  cancel-in-progress: false
+
+jobs:
+  kurly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 컬리 상품 확인 (최대 320분)
+        run: node crawl/kurly.mjs
+        env:
+          BUDGET_MIN: '320'
+      - name: 결과 저장
+        run: |
+          git config user.name "pouch-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/kurly.json data/kurly-scan.json
+          if git diff --cached --quiet; then echo "변경 없음"; exit 0; fi
+          git commit -m "컬리 메이크업 $(TZ=Asia/Seoul date '+%F %H시')"
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
