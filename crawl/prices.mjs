@@ -57,6 +57,8 @@ async function allowed(url) {
 /* 상품 페이지별 가격 읽기 */
 async function readCafe24(url) {
   const r = await get(url);
+  // 다른 주소(해외 사이트, 접속 확인 화면 등)로 넘어가면 판매 종료가 아니라 확인 실패로 봐요
+  if (r.status === 200 && r.url && new URL(r.url).host.replace(/^www\./, '') !== new URL(url).host.replace(/^www\./, '')) return { st: 'err', code: 'redirect' };
   if (r.status === 404 || (r.status === 200 && !/product_no=|\/product\//.test(r.url))) return { st: 'gone' };
   if (r.status !== 200) return { st: 'err', code: r.status };
   const list = +meta(r.text, 'product:price:amount') || null, sale = +meta(r.text, 'product:sale_price:amount') || null;
@@ -120,7 +122,7 @@ await Promise.all(Object.entries(byHost).map(async ([host, list]) => {
     const old = items[url] || { h: [] };
     if (!(await allowed(url))) { items[url] = { ...old, st: 'blocked', d: today }; stat.blocked++; continue; }
     const res = await readerFor(url)(url); await sleep(GAP_MS);
-    if (res.st === 'err') { items[url] = { ...old, st: old.p ? old.st : 'err', err: res.code, tried: today }; stat.err++; continue; }
+    if (res.st === 'err') { items[url] = { ...old, st: old.p ? (old.st === 'gone' && res.code === 'redirect' ? 'ok' : old.st) : 'err', err: res.code, tried: today }; stat.err++; continue; }
     if (res.st === 'gone') { items[url] = { ...old, st: 'gone', d: today }; stat.gone++; continue; }
     const h = (old.h || []).slice(); const last = h[h.length - 1];
     if (!last || last[1] !== res.p) { h.push([today, res.p]); if (last) stat.changed++; }
@@ -129,6 +131,8 @@ await Promise.all(Object.entries(byHost).map(async ([host, list]) => {
     items[url] = { st: res.st, p: res.p, l: res.l || null, d: today, since: old.since || today, h, lo, loD: (h.filter(x => x[1] === lo).pop() || [])[0], hi };
     stat.ok++;
   }
+  // 한 사이트 상품이 전부 '판매 종료'로 나오면 사이트가 접속을 막거나 바뀐 것으로 보고 이전 상태로 되돌려요
+  if (list.length >= 5 && list.every(u => items[u] && items[u].st === 'gone' && items[u].d === today)) list.forEach(u => { const o = prev.items[u]; if (o) items[u] = { ...o, st: o.st === 'gone' ? 'ok' : o.st, err: 'all-gone', tried: today }; });
   console.log(host, 'done', list.length);
 }));
 
