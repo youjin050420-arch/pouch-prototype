@@ -2192,7 +2192,7 @@ VIEWS.drawer = id => {
     <div class="wrap"><div class="card soft" style="display:flex;flex-direction:column;gap:12px">
       <div style="display:flex;align-items:center;justify-content:space-between"><span class="small" style="font-weight:700">${esc(d.cat || '여러 종류')} · ${all.length}개</span>${all.length ? `<span class="xs muted">구매 예정 ${won(all.filter(r => r.decision === 'buy' && !r.bought).reduce((s, r) => s + (+r.price || 0), 0)) || '0원'}</span>` : ''}</div>
       ${progHtml(c, all.length)}
-      <div class="btn-row"><button class="btn line sm" data-act="add-to" data-d="${esc(id)}">${I.plus}담기</button>${tested.length >= 2 ? `<button class="btn line sm" data-act="compare" data-g="${esc(id === 'none' ? '' : id)}">나란히 비교</button>` : ''}${tested.length && c.saved ? `<button class="btn line sm" data-act="go" data-h="#/report/${esc(id)}">결과 보고서</button>` : ''}</div></div>
+      <div class="btn-row"><button class="btn line sm" data-act="add-to" data-d="${esc(id)}">${I.plus}담기</button>${all.length >= 2 ? `<button class="btn line sm" data-act="compare" data-g="${esc(id === 'none' ? '' : id)}">나란히 비교</button>` : ''}${tested.length && c.saved ? `<button class="btn line sm" data-act="go" data-h="#/report/${esc(id)}">결과 보고서</button>` : ''}</div></div>
       <div class="chips" style="margin-top:16px"><button class="chip sm${!ui.dst ? ' on' : ''}" data-act="dst" data-st="">전체 <small>${all.length}</small></button>${STAGES.map(([k, t]) => c[k] ? `<button class="chip sm${ui.dst === k ? ' on' : ''}" data-act="dst" data-st="${k}">${t} <small>${c[k]}</small></button>` : '').join('')}</div>
       ${list.length > 1 ? '<p class="xs muted drag-hint">꾹 눌러서 끌면 순서가 바뀌어요.</p>' : ''}
       <div style="margin-top:12px">${list.length ? `<div class="grid" data-sort="drawer">${list.map(r => pcard(r)).join('')}</div>` : `<div class="empty">${blankArt('drawer')}<b>서랍이 비어 있어요</b><p>아래 '제품 담기'로 담아요.</p></div>`}</div>
@@ -2681,23 +2681,23 @@ function simSheet(i) {
 }
 /* ---------- 나란히 비교 ---------- */
 VIEWS.compare = () => {
-  const g = CMP.g, pool = records.filter(r => (g ? r.drawer === g : !drawerOf(r)) && !r.bought && r.decision !== 'pass');
+  const g = CMP.g, pool = records.filter(r => (g ? r.drawer === g : !drawerOf(r)));
   CMP.sel = CMP.sel.filter(id => pool.some(r => r.id === id));
   if (!CMP.sel.length) CMP.sel = pool.filter(isTested).sort((a, b) => ratio(b) - ratio(a)).slice(0, 3).map(r => r.id);
-  const list = CMP.sel.map(R), keys = [...new Set(list.flatMap(r => EVALS[r.cat] || []))];
+  const list = [...pool].sort((a, b) => (a.failed ? 1 : 0) - (b.failed ? 1 : 0) || (isTested(b) ? 1 : 0) - (isTested(a) ? 1 : 0) || ratio(b) - ratio(a) || ordKey(a) - ordKey(b)), keys = [...new Set(list.flatMap(r => EVALS[r.cat] || []))];
   const hi = vals => { const v = vals.filter(Boolean); return v.length > 1 && !v.every(x => x === v[0]) ? Math.max(...v) : null; };
   const lo = vals => { const v = vals.filter(Boolean); return v.length > 1 && !v.every(x => x === v[0]) ? Math.min(...v) : null; };
   const bp = lo(list.map(r => +r.price || 0)), row = (k, fn) => `<tr><th>${k}</th>${list.map(fn).join('')}</tr>`;
   return `${topbar('나란히 비교', { line: true })}
-    <div class="wrap" style="padding-top:14px"><p class="small muted">비교할 제품을 최대 3개까지 골라요.</p>
-      <div class="chips" style="margin-top:10px">${pool.map(r => `<button class="chip sm${CMP.sel.includes(r.id) ? ' on' : ''}" data-act="cmp-tg" data-id="${esc(r.id)}">${r.shade ? swatch(r) : ''}${esc(r.shade || r.name)}</button>`).join('')}</div></div>
-    ${list.length ? `<div class="ctab cmp" style="margin-top:16px"><table><tr><th>제품</th>${list.map(r => `<td class="cp"><button class="cmp-hd" data-act="open" data-id="${esc(r.id)}"><span class="cmp-im">${imgTag(r)}</span><span class="cmp-b">${esc(r.brand)}</span><span class="cmp-n">${esc(r.shade || r.name)}</span></button></td>`).join('')}</tr>
+    <div class="wrap" style="padding-top:14px"><p class="hint">${list.length}개 · 테스트한 제품부터 만족 높은 순, 실패한 제품은 맨 뒤예요.</p></div>
+    ${list.length ? `<div class="ctab cmp" style="margin-top:16px"><table><tr><th>제품</th>${list.map(r => `<td class="cp"><button class="cmp-hd" data-act="open" data-id="${esc(r.id)}"><span class="cmp-im">${imgTag(r)}</span><span class="cmp-b">${esc(r.brand)} ${esc(r.name)}</span><span class="cmp-n">${esc(r.shade || r.name)}</span></button></td>`).join('')}</tr>
       ${row('가격', r => `<td class="${+r.price && +r.price === bp ? 'hi' : ''}">${r.price ? won(r.price) : '-'}</td>`)}
+      ${row('상태', r => `<td>${r.failed ? '써보니 실패' : r.bought ? '구매 완료' : isTested(r) ? '테스트 완료' : '<span class="muted">테스트 전</span>'}</td>`)}
       ${row('내가 본 색', r => `<td>${myColor(r) ? `<i class="sw lg" style="background:${myColor(r)};margin:0 auto"></i>` : r.hex ? swatch(r, 'lg').replace('class="sw', 'style="margin:0 auto" class="sw') : '-'}</td>`)}
       ${list.some(r => r.pal) ? (() => { const b = hi(list.map(r => r.pal ? Math.round(ratio(r) * 100) : 0)); return row('쓸 칸', r => `<td class="${r.pal && panStat(r).k && Math.round(ratio(r) * 100) === b ? 'hi' : ''}">${r.pal && panStat(r).k ? panStat(r).u + '/' + panStat(r).n : '-'}</td>`); })() : ''}
-      ${keys.map(k => { const b = hi(list.map(r => r.rates[k] || 0)); return row(LBL[k], r => `<td class="${r.rates[k] && r.rates[k] === b ? 'hi' : ''}">${r.rates[k] ? RATE_S[r.rates[k]] : '<span class="muted">미확인</span>'}</td>`); }).join('')}
+      ${keys.map(k => { const b = hi(list.map(r => r.rates[k] || 0)); return row(LBL[k], r => `<td class="${r.rates[k] && r.rates[k] === b ? 'hi' : ''}">${r.rates[k] ? RATE_S[r.rates[k]] : `<span class="muted">${isTested(r) ? '미확인' : '-'}</span>`}</td>`); }).join('')}
       ${row('좋은 점', r => `<td class="small">${esc(r.pros || '-')}</td>`)}${row('아쉬운 점', r => `<td class="small">${esc(r.cons || '-')}</td>`)}
-      ${row('결정', r => `<td><div class="dec" style="grid-template-columns:1fr">${Object.entries(DEC).map(([k, v]) => `<button style="height:34px;font-size:13px" class="${k}${r.decision === k ? ' on' : ''}" data-act="dec" data-id="${esc(r.id)}" data-d="${k}">${v}</button>`).join('')}</div></td>`)}</table></div>` : `<div class="empty">${blankArt('compare')}<b>비교할 제품을 골라 주세요</b></div>`}`;
+      ${row('결정', r => r.bought ? '<td><span class="muted">-</span></td>' : `<td><div class="dec" style="grid-template-columns:1fr">${Object.entries(DEC).map(([k, v]) => `<button style="height:34px;font-size:13px" class="${k}${r.decision === k ? ' on' : ''}" data-act="dec" data-id="${esc(r.id)}" data-d="${k}">${v}</button>`).join('')}</div></td>`)}</table></div>` : `<div class="empty">${blankArt('compare')}<b>비교할 제품을 골라 주세요</b></div>`}`;
 };
 /* ---------- 쇼핑리스트 ---------- */
 VIEWS.plan = () => {
