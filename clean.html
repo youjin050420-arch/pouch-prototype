@@ -444,6 +444,48 @@ body.dragging{user-select:none;-webkit-user-select:none}
 .ctab .cp b{display:block;font-size:12px;color:var(--ink2)}
 .ctab .cp span{display:block;font-size:13px;font-weight:600}
 
+
+/* 비교표: 지그재그 '비슷한 상품 비교하기'처럼 왼쪽 항목 이름 칸은 고정, 제품은 옆으로 넘겨요 */
+.cmp{overflow-x:auto;-webkit-overflow-scrolling:touch;padding:0;margin-top:14px;border-top:1px solid var(--line)}
+.cmp table{border-collapse:separate;border-spacing:0;width:auto;min-width:0;font-size:13px;line-height:18px}
+.cmp th,.cmp td{width:128px;min-width:128px;max-width:128px;padding:12px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;background:#fff;font-weight:500;color:var(--ink)}
+.cmp tr > th:first-child{position:sticky;left:0;z-index:2;width:72px;min-width:72px;max-width:72px;padding:12px 6px 12px 12px;background:#F7F7F9;color:var(--sub);font-size:12px;font-weight:500;vertical-align:middle;white-space:normal;word-break:keep-all}
+.cmp td.hi{color:#E8388C;font-weight:700}
+.cmp td.hi:before,.cmp td.hi:after{display:none}
+.cmp td.small{font-size:12px;color:var(--ink2)}
+.cmp-hd{display:block;width:100%;padding:0;margin:0;background:none;border:0;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.cmp-im{position:relative;display:block;width:112px;height:112px;border-radius:12px;overflow:hidden;background:#F6F7F9;margin:0 0 8px}
+.cmp-im img{width:100%!important;height:100%!important;object-fit:cover;display:block;margin:0!important;border-radius:0!important;position:static!important;transform:none!important;mix-blend-mode:multiply;background:transparent}
+.cmp-im img.cut,.cmp-im img.cut-art{object-fit:contain}
+.cmp-me{position:absolute;left:6px;top:6px;font-style:normal;font-size:11px;font-weight:700;line-height:16px;padding:2px 7px;border-radius:999px;background:#111;color:#fff}
+.cmp-b{display:block;font-size:12px;line-height:16px;color:var(--sub);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmp-n{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;line-height:18px;font-weight:600;color:var(--ink);margin-top:2px;word-break:keep-all;overflow-wrap:anywhere}
+.cmp-p{display:block;font-size:15px;line-height:20px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink)}
+.cmp small{display:block;font-size:12px;line-height:16px;color:var(--sub);margin-top:2px;font-weight:500}
+.cmp .pr2-lo{display:inline-block;margin-top:4px}
+.cmp .muted{color:#BDBDC4}
+.cmp-dots{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:2px}
+.cmp-dots i{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.cmp-add{height:34px;padding:0 12px;border-radius:999px;border:1px solid #D5D5DA;background:#fff;font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap}
+.cmp-add:active{background:#F3F3F5}
+.cmp .dec button{min-width:0}
+.sim-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:14px}
+.sim-n{font-size:13px;color:var(--sub)}
+.sim-sec .sim-mini{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sim-m{display:block;min-width:0;padding:0;background:none;border:0;text-align:left;color:inherit;font:inherit}
+.sim-m .cmp-im{width:100%;height:auto;aspect-ratio:1}
+.sim-m .cmp-p{font-size:14px;margin-top:2px}
+.sim-go{width:100%;margin-top:16px;gap:6px;border:1px solid #D5D5DA!important;background:#fff!important;color:var(--ink)!important}
+.sim-go svg{width:18px;height:18px}
+.simp-top{display:flex;gap:14px;align-items:center}
+.simp-top .cmp-im{flex:none;width:96px;height:96px;margin:0}
+.simp-top h3{font-size:17px;line-height:24px;margin-top:2px}
+.simp-k{font-size:14px;font-weight:700;margin:18px 0 8px}
+.simp .chips{flex-wrap:wrap}
+.simp .chip .sw{width:14px;height:14px;margin-right:4px}
+.simp .btn-row{margin-top:20px}
+.sim-top .chips{padding:0!important;margin:0!important;overflow:visible}
+
 /* sheet / dialog / toast */
 .scrim{position:fixed;inset:0;z-index:60;background:rgba(10,10,20,.42);opacity:0;pointer-events:none;transition:opacity .2s}
 .scrim.show{opacity:1;pointer-events:auto}
@@ -2184,6 +2226,7 @@ VIEWS.item = id => {
         ${r.skin ? `<p class="hint">기록 당시 피부: ${esc(skinText(r.skin))}</p>` : ''}</div>`
       : `<div class="msg"><b>아직 테스트 기록이 없어요</b>매장에서 발라 보고 남겨요.</div>`}</div>
     ${buddyCard(r)}
+    ${simSec(r)}
     ${(() => {
       const id = esc(r.id);
       if (!tested) return `<div class="cta"><div class="cta-in"><button class="btn rose" data-act="go" data-h="#/record/${id}">테스트 기록하기</button></div></div>`;
@@ -2544,6 +2587,98 @@ VIEWS.tour = () => {
   }
   return tourFinal();
 };
+/* ---------- 비슷한 제품 비교 (지그재그 '비슷한 상품 비교하기' 표 참고) ---------- */
+const SIM_T = ['틴트', '립스틱', '스틱', '밤', '글로스', '라커', '오일', '매트', '벨벳', '글로우', '글로이', '워터', '젤리', '글래스', '블러', '플럼', '무스', '쿠션', '파우더', '리퀴드', '크림', '펜슬', '젤', '팔레트', '섀도', '하이라이', '쉐딩', '컨투어', '마스카라', '브로우', '라이너', '치크', '블러셔', '컨실러', '파운데이션', '팩트', '세럼', '틴티드', '누드', '시럽', '잉크', '벨루어', '스머지', '듀이', '새틴', '쉬어', '프라이머', '베이스'];
+const SIM_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3.5" y="5" width="7" height="14" rx="2"/><rect x="13.5" y="5" width="7" height="14" rx="2"/></svg>';
+let SIM = null;
+function simToks(n) { const t = String(n || '').toLowerCase().replace(/\s+/g, ''); return SIM_T.filter(w => t.includes(w)); }
+function simRgb(h) { const m = String(h || '').match(/^#?([0-9a-f]{6})$/i); if (!m) return null; const v = parseInt(m[1], 16); return [v >> 16 & 255, v >> 8 & 255, v & 255]; }
+function simVol(v) { const m = String(v || '').match(/([\d.]+)\s*(g|ml)\b/i); return m && +m[1] ? { a: +m[1], u: m[2].toLowerCase() } : null; }
+// 이 제품을 파는 곳과 가격 (싼 순)
+function simOffers(x) {
+  const out = [x, ...sameItems(x)].map(y => { if (liveGone(y)) return null; const lv = liveOf(y), p = lv ? +lv.p : +y.p; return p ? { s: y.s || (y.b + ' 공식몰'), p, u: y.u } : null; }).filter(Boolean).sort((a, b) => a.p - b.p);
+  const seen = new Set(); return out.filter(o => !seen.has(o.s) && seen.add(o.s));
+}
+// 같은 종류에서 이름(제형 단어)·컬러·가격이 가까운 제품. 같은 브랜드는 2개까지.
+function simList(r) {
+  if (!r || r.linkOnly || typeof CATALOG === 'undefined' || !CATALOG || !CATALOG.items) return [];
+  const it = catOf(r), cat = (it && it.c) || r.cat; if (!cat) return [];
+  const myKey = it ? dealKey(it.b, it.n) : dealKey(r.brand, r.name), myB = it ? it.b : r.brand;
+  const toks = simToks(it ? it.n : r.name), rgb = simRgb(myColor(r) || r.hex);
+  const base = +r.price || (it && (simOffers(it)[0] || {}).p) || 0;
+  const by = new Map();
+  CATALOG.items.forEach(x => {
+    if (x.set || x.c !== cat || x === it || liveGone(x)) return;
+    const k = dealKey(x.b, x.n) || x.id; if (myKey && k === myKey) return;
+    const o = by.get(k); if (!o || (o.s && !x.s)) by.set(k, x);
+  });
+  const n = {};
+  return [...by.values()].map(x => {
+    const of = simOffers(x), p = of[0] ? of[0].p : 0; let sc = 0;
+    sc += 3 * simToks(x.n).filter(t => toks.includes(t)).length;
+    if (rgb) { const ds = x.k.map(k => simRgb(k[2])).filter(Boolean).map(c => Math.sqrt((c[0] - rgb[0]) ** 2 * .3 + (c[1] - rgb[1]) ** 2 * .59 + (c[2] - rgb[2]) ** 2 * .11)); if (ds.length) sc += Math.max(0, 3 - Math.min(...ds) / 25); }
+    if (base && p) sc += Math.max(0, 2 - Math.abs(Math.log(p / base)) * 2.5);
+    if (x.b === myB) sc -= .5;
+    if (!x.i) sc -= 2;
+    return { x, of, p, sc };
+  }).sort((a, b) => b.sc - a.sc).filter(o => (n[o.x.b] = (n[o.x.b] || 0) + 1) <= 2).slice(0, 5);
+}
+function simRecs(x) { if (!x) return []; const k = dealKey(x.b, x.n); return records.filter(q => { if (q.linkOnly) return false; const c = catOf(q); return c && (c === x || (k && dealKey(c.b, c.n) === k)); }); }
+function simRecTxt(list) {
+  if (!list.length) return '';
+  const t = list.filter(isTested);
+  if (t.length) { const b = [...t].sort((a, c) => ratio(c) - ratio(a))[0]; return `테스트 ${t.length}개<small>${b.shade ? esc(b.shade) + ' · ' : ''}만족 ${score(b)}/${maxScore(b)}</small>`; }
+  return `찜 ${list.length}개<small>테스트 전</small>`;
+}
+function simImg(x) {
+  const fb = String(productArt({ brand: x.b, name: x.n, cat: x.c, hex: (x.k.find(k => k[2]) || [])[2] || '' }));
+  return x.i ? `<img class="cut-plain" src="${esc(x.i)}" alt="" loading="lazy" data-fb="${esc(fb)}">` : `<img class="cut-art" src="${esc(fb)}" alt="">`;
+}
+function simSec(r) {
+  const l = simList(r).slice(0, 3); if (!l.length) return '';
+  const h = '#/similar/' + esc(r.id);
+  return `<div class="sec sim-sec"><div class="sec-h"><h2>비슷한 제품</h2></div>
+    <div class="sim-mini">${l.map(o => `<button class="sim-m" data-act="go" data-h="${h}"><span class="cmp-im">${simImg(o.x)}</span><span class="cmp-b">${esc(o.x.b)}</span><span class="cmp-n">${esc(o.x.n)}</span>${o.p ? `<b class="cmp-p">${won(o.p)}</b>` : ''}</button>`).join('')}</div>
+    <button class="btn line md sim-go" data-act="go" data-h="${h}">${SIM_IC}비슷한 제품 비교하기</button></div>`;
+}
+VIEWS.similar = arg => {
+  const r = R(arg), tb = topbar('비슷한 제품 비교', { line: true });
+  if (!r) return `${tb}<div class="empty"><b>제품을 찾지 못했어요</b></div>`;
+  const it = catOf(r), sort = ui.simSort || 'sim';
+  let list = simList(r); if (sort === 'price') list = [...list].sort((a, b) => (a.p || 9e9) - (b.p || 9e9));
+  if (!list.length) return `${tb}<div class="empty"><b>비교할 제품을 못 찾았어요</b><p>제품 DB에 같은 종류 제품이 아직 없어요.</p></div>`;
+  const mr = priceRows(r), m0 = mr[0];
+  const me = { me: true, x: it, p: m0 ? m0.p : (+r.price || 0), s: m0 ? m0.s : '', n: mr.length, vol: it && it.vol, k: it ? it.k : [], recs: it ? simRecs(it) : [] };
+  if (!me.recs.includes(r)) me.recs.unshift(r);
+  const cols = [me, ...list.map(o => ({ x: o.x, p: o.p, s: o.of[0] ? o.of[0].s : '', n: o.of.length, vol: o.x.vol, k: o.x.k, recs: simRecs(o.x) }))];
+  SIM = { id: r.id, drawer: r.drawer || '', cols };
+  const ps = cols.map(c => c.p).filter(Boolean), lo = Math.min(...ps), hi = Math.max(...ps);
+  const vs = cols.map(c => simVol(c.vol)), uc = {}; vs.forEach((v, i) => { if (v && cols[i].p) uc[v.u] = (uc[v.u] || 0) + 1; });
+  const per = i => { const v = vs[i]; return v && cols[i].p && uc[v.u] > 1 ? `<small>1${v.u}당 ${won(Math.round(cols[i].p / v.a))}</small>` : ''; };
+  const row = (k, fn) => `<tr><th>${k}</th>${cols.map((c, i) => `<td>${fn(c, i)}</td>`).join('')}</tr>`;
+  const myHex = myColor(r) || r.hex;
+  const table = `<table>
+    ${row('기본 정보', (c, i) => c.me ? `<button class="cmp-hd" data-act="back"><span class="cmp-im">${imgTag(r)}<em class="cmp-me">내 제품</em></span><span class="cmp-b">${esc(r.brand)}</span><span class="cmp-n">${esc(r.name)}</span></button>`
+      : `<button class="cmp-hd" data-act="sim-open" data-i="${i}"><span class="cmp-im">${simImg(c.x)}</span><span class="cmp-b">${esc(c.x.b)}</span><span class="cmp-n">${esc(c.x.n)}</span></button>`)}
+    ${row('가격', c => c.p ? `<b class="cmp-p">${won(c.p)}</b>${ps.length > 1 && c.p === lo && lo < hi ? '<em class="pr2-lo">가장 저렴</em>' : ''}<small>${esc(c.s)}${c.n > 1 ? ` 외 ${c.n - 1}곳` : ''}</small>` : '<span class="muted">가격 모름</span>')}
+    ${vs.filter(Boolean).length > 1 ? row('용량', (c, i) => c.vol ? `${esc(c.vol)}${per(i)}` : '<span class="muted">-</span>') : ''}
+    ${row('컬러', c => { const hx = c.me ? (myHex ? [myHex] : []) : (c.k || []).map(k => k[2]).filter(Boolean).slice(0, 6), nn = (c.k || []).length;
+      const sub = c.me ? [r.shade, nn ? nn + '가지 중' : ''].filter(Boolean).join(' · ') : nn ? nn + '가지' : '';
+      return hx.length || sub ? `${hx.length ? `<span class="cmp-dots">${hx.map(h => `<i style="background:${esc(h)}"></i>`).join('')}</span>` : ''}${sub ? (hx.length ? `<small>${esc(sub)}</small>` : esc(sub)) : ''}` : '<span class="muted">-</span>'; })}
+    ${row('내 기록', c => simRecTxt(c.recs) || '<span class="muted">없음</span>')}
+    ${row('', (c, i) => c.me ? '' : `<button class="cmp-add" data-act="sim-add" data-i="${i}">${c.recs.length ? '다른 컬러 담기' : '담기'}</button>`)}
+  </table>`;
+  return `${tb}<div class="wrap"><div class="sim-top"><div class="chips" style="margin:0"><button class="chip sm${sort === 'sim' ? ' on' : ''}" data-act="sim-sort" data-s="sim">비슷한 순</button><button class="chip sm${sort === 'price' ? ' on' : ''}" data-act="sim-sort" data-s="price">낮은 가격 순</button></div><span class="sim-n">${list.length}개</span></div>
+    <p class="hint" style="margin-top:10px">가격은 확인한 날 기준이에요.</p></div>
+    <div class="cmp">${table}</div><div style="height:40px"></div>`;
+};
+function simSheet(i) {
+  const c = SIM && SIM.cols[i]; if (!c || c.me) return; const x = c.x, of = simOffers(x);
+  openSheet(`<div class="simp"><div class="simp-top"><span class="cmp-im">${simImg(x)}</span><div style="min-width:0"><span class="cmp-b">${esc(x.b)}</span><h3>${esc(x.n)}</h3>${x.vol ? `<p class="hint">${esc(x.vol)}</p>` : ''}</div></div>
+    ${of.length ? `<ul class="pr2-list" style="margin-top:18px">${of.map((o, j) => `<li class="pr2"><a class="pr2-a" href="${esc(o.u)}" target="_blank" rel="noopener"><span class="pr2-s">${esc(o.s)}</span>${j === 0 && o.p < of[of.length - 1].p ? '<em class="pr2-lo">가장 저렴</em>' : ''}<b class="pr2-p">${won(o.p)}</b><span class="pr2-go">${I.chev}</span></a></li>`).join('')}</ul>` : ''}
+    ${x.k.length ? `<p class="simp-k">컬러 ${x.k.length}가지</p><div class="chips">${x.k.slice(0, 40).map(k => `<span class="chip sm">${k[2] ? `<i class="sw" style="background:${esc(k[2])}"></i>` : ''}${esc(k[0])}</span>`).join('')}</div>` : ''}
+    <div class="btn-row"><a class="btn soft md" href="${esc(x.u)}" target="_blank" rel="noopener">${x.s ? esc(x.s) + '에서 보기' : '공식몰에서 보기'}</a><button class="btn rose md" data-act="sim-add" data-i="${i}">서랍에 담기</button></div></div>`);
+}
 /* ---------- 나란히 비교 ---------- */
 VIEWS.compare = () => {
   const g = CMP.g, pool = records.filter(r => (g ? r.drawer === g : !drawerOf(r)) && !r.bought && r.decision !== 'pass');
@@ -2556,11 +2691,11 @@ VIEWS.compare = () => {
   return `${topbar('나란히 비교', { line: true })}
     <div class="wrap" style="padding-top:14px"><p class="small muted">비교할 제품을 최대 3개까지 골라요.</p>
       <div class="chips" style="margin-top:10px">${pool.map(r => `<button class="chip sm${CMP.sel.includes(r.id) ? ' on' : ''}" data-act="cmp-tg" data-id="${esc(r.id)}">${r.shade ? swatch(r) : ''}${esc(r.shade || r.name)}</button>`).join('')}</div></div>
-    ${list.length ? `<div class="ctab" style="margin-top:16px"><table><tr><th></th>${list.map(r => `<td class="cp"><button data-act="open" data-id="${esc(r.id)}">${imgTag(r)}<b>${esc(r.brand)}</b><span>${esc(r.shade || r.name)}</span></button></td>`).join('')}</tr>
-      ${row('가격', r => `<td class="${+r.price && +r.price === bp ? 'best' : ''}">${r.price ? won(r.price) : '-'}</td>`)}
+    ${list.length ? `<div class="ctab cmp" style="margin-top:16px"><table><tr><th>제품</th>${list.map(r => `<td class="cp"><button class="cmp-hd" data-act="open" data-id="${esc(r.id)}"><span class="cmp-im">${imgTag(r)}</span><span class="cmp-b">${esc(r.brand)}</span><span class="cmp-n">${esc(r.shade || r.name)}</span></button></td>`).join('')}</tr>
+      ${row('가격', r => `<td class="${+r.price && +r.price === bp ? 'hi' : ''}">${r.price ? won(r.price) : '-'}</td>`)}
       ${row('내가 본 색', r => `<td>${myColor(r) ? `<i class="sw lg" style="background:${myColor(r)};margin:0 auto"></i>` : r.hex ? swatch(r, 'lg').replace('class="sw', 'style="margin:0 auto" class="sw') : '-'}</td>`)}
-      ${list.some(r => r.pal) ? (() => { const b = hi(list.map(r => r.pal ? Math.round(ratio(r) * 100) : 0)); return row('쓸 칸', r => `<td class="${r.pal && panStat(r).k && Math.round(ratio(r) * 100) === b ? 'best' : ''}">${r.pal && panStat(r).k ? panStat(r).u + '/' + panStat(r).n : '-'}</td>`); })() : ''}
-      ${keys.map(k => { const b = hi(list.map(r => r.rates[k] || 0)); return row(LBL[k], r => `<td class="${r.rates[k] && r.rates[k] === b ? 'best' : ''}">${r.rates[k] ? RATE_S[r.rates[k]] : '<span class="muted">미확인</span>'}</td>`); }).join('')}
+      ${list.some(r => r.pal) ? (() => { const b = hi(list.map(r => r.pal ? Math.round(ratio(r) * 100) : 0)); return row('쓸 칸', r => `<td class="${r.pal && panStat(r).k && Math.round(ratio(r) * 100) === b ? 'hi' : ''}">${r.pal && panStat(r).k ? panStat(r).u + '/' + panStat(r).n : '-'}</td>`); })() : ''}
+      ${keys.map(k => { const b = hi(list.map(r => r.rates[k] || 0)); return row(LBL[k], r => `<td class="${r.rates[k] && r.rates[k] === b ? 'hi' : ''}">${r.rates[k] ? RATE_S[r.rates[k]] : '<span class="muted">미확인</span>'}</td>`); }).join('')}
       ${row('좋은 점', r => `<td class="small">${esc(r.pros || '-')}</td>`)}${row('아쉬운 점', r => `<td class="small">${esc(r.cons || '-')}</td>`)}
       ${row('결정', r => `<td><div class="dec" style="grid-template-columns:1fr">${Object.entries(DEC).map(([k, v]) => `<button style="height:34px;font-size:13px" class="${k}${r.decision === k ? ' on' : ''}" data-act="dec" data-id="${esc(r.id)}" data-d="${k}">${v}</button>`).join('')}</div></td>`)}</table></div>` : `<div class="empty">${blankArt('compare')}<b>비교할 제품을 골라 주세요</b></div>`}`;
 };
@@ -2577,7 +2712,7 @@ VIEWS.plan = () => {
         return `<div class="sec" style="padding:22px 0 0"><div class="sec-h"><h2>${esc(grpName(g))}</h2>${l.length >= 2 ? `<button class="more" data-act="tour" data-g="${esc(g)}">순위 정하기<span style="width:16px">${I.chev}</span></button>` : ''}</div>
         <div style="display:flex;flex-direction:column;gap:10px">${l.map(r => `<div class="plan-it${JUST.has(r.id) ? ' just' : ''}">${rowItem(r, `<span class="bd buy">${r.priority}순위</span>`).replace('class="row"', 'class="row" style="padding:0;border:0"')}
           <div class="plan-acts"><button class="btn rose sm" data-act="bought" data-id="${esc(r.id)}">샀어요</button><label class="chip sm datechip">${r.buyDate ? md(r.buyDate) + '에 살래요' : '살 날짜'}<input type="date" data-ch="buydate" data-id="${esc(r.id)}" value="${esc(r.buyDate || '')}"></label>
-          <button class="chip sm" data-act="unbuy" data-id="${esc(r.id)}">다시 고민</button>${shopLinks(r).map(x => `<a class="chip sm" href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.s)}</a>`).join('')}</div></div>`).join('')}</div></div>`; }).join('')}`
+          <button class="chip sm" data-act="unbuy" data-id="${esc(r.id)}">다시 고민</button><button class="chip sm" data-act="go" data-h="#/similar/${esc(r.id)}">비슷한 제품</button>${shopLinks(r).map(x => `<a class="chip sm" href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.s)}</a>`).join('')}</div></div>`).join('')}</div></div>`; }).join('')}`
       : `<div class="empty">${blankArt('list')}<b>쇼핑리스트가 비어 있어요</b><p>테스트 결과 보고서에서 '살래요'를 고르면<br>여기 모여요.</p><div class="empty-btns"><button class="btn rose" data-act="go" data-h="#/pouch">내 파우치 보기</button></div></div>`;
   } else {
     const spent = bought.reduce((s, r) => s + (+r.paid || +r.price || 0), 0), passed = records.filter(r => r.decision === 'pass').length;
@@ -2676,6 +2811,9 @@ const ACT = {
     if (T.cur === null && T.ranked.length < 1) { T = null; return go('#/plan'); } rerender(); },
   'rk-mv': el => { const i = +el.dataset.i, j = i + +el.dataset.dir; [T.ranked[i], T.ranked[j]] = [T.ranked[j], T.ranked[i]]; rerender(); },
   'tour-done': () => { T.ranked.forEach((id, i) => patch(id, r => ({ ...r, priority: i + 1 }))); JUST = new Set(T.ranked); T = null; ui.planTab = 'buy'; toast('순위를 저장했어요'); go('#/plan'); },
+  'sim-open': el => simSheet(+el.dataset.i),
+  'sim-sort': el => { ui.simSort = el.dataset.s; rerender(); },
+  'sim-add': el => { const c = SIM && SIM.cols[+el.dataset.i]; if (!c || c.me || !c.x || !c.x.u) return; closeSheet(); A = newAdd(SIM.drawer || undefined); A.url = c.x.u; go('#/add'); loadLink(); },
   compare: el => { CMP = { g: el.dataset.g, sel: [] }; go('#/compare'); },
   'cmp-tg': el => { const id = el.dataset.id; if (CMP.sel.includes(id)) CMP.sel = CMP.sel.filter(x => x !== id); else if (CMP.sel.length >= 3) return toast('최대 3개까지 비교할 수 있어요'); else CMP.sel.push(id); rerender(); },
   'report-done': el => {
