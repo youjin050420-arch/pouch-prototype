@@ -496,6 +496,62 @@ body.dragging{user-select:none;-webkit-user-select:none}
 .home-acts{display:flex;gap:8px;margin-top:14px}
 .home-acts .btn{flex:1;min-width:0}
 .tabbar-in{grid-template-columns:repeat(3,1fr)!important}
+/* ===== What's in my bag: 크림 배경 + 핑크 선 가방 + 영수증 ===== */
+:root{--cream:#FBF7EE;--mono:"IBM Plex Mono","Pretendard Variable",Pretendard,ui-monospace,Menlo,monospace}
+body.bagbg{background:var(--cream)}
+body.bagbg .gnb{background:rgba(251,247,238,.94)}
+body.bagbg .utabs{border-bottom-color:#EDE5D6}
+body.bagbg .search{background:#fff;box-shadow:inset 0 0 0 1px #EDE5D6}
+body.bagbg .chip{background:#fff;box-shadow:inset 0 0 0 1px #EDE5D6}
+body.bagbg .chip.on{background:#111;color:#fff;box-shadow:none}
+body.bagbg .home-acts .btn.line,body.bagbg .home-cta.line{background:#fff}
+.bag{position:relative;margin:26px 2px 0}
+.bag-h{position:relative;height:84px;width:58%;margin:0 auto}
+.bag-h svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.bag-h path{fill:none;stroke:#FF4FA3;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.bag-h b{position:absolute;left:0;right:0;top:42px;text-align:center;font-size:14px;line-height:18px;font-weight:800;letter-spacing:.6px;color:#FF4FA3}
+.bag-b{position:relative;margin-top:-1px;border:2px solid #FF4FA3;border-radius:3px 3px 12px 12px;padding:22px 12px 26px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px 6px;min-height:170px}
+.bag-it{position:relative;display:flex;flex-direction:column;align-items:center;padding:0;border:0;background:none;color:inherit;font:inherit;min-width:0}
+.bag-it em{align-self:flex-start;font-style:normal;font-family:var(--mono);font-size:12px;line-height:14px;color:#FF4FA3;margin:0 0 2px 2px}
+html body .bag .bag-im{position:relative;display:block;width:86px;height:86px;overflow:visible;background:transparent!important}
+.bag-it:nth-child(odd) .bag-im{transform:rotate(-4deg)}
+.bag-it:nth-child(even) .bag-im{transform:rotate(3deg)}
+html body .bag .bag-im img.cut-art{object-fit:contain!important;mix-blend-mode:multiply}
+.bag-im svg{display:block;width:100%;height:100%}
+.bag-empty{grid-column:1/-1;align-self:center;text-align:center;font-size:14px;color:#C27A9E}
+.bag-more{position:absolute;right:12px;bottom:6px;font-family:var(--mono);font-size:11px;color:#FF4FA3}
+.rc-wrap{margin:22px 0 8px;filter:drop-shadow(0 6px 14px rgba(80,60,30,.10))}
+.rc{background:#fff;padding:26px 18px 30px;
+  -webkit-mask:conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) top/14px 51% repeat-x,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/14px 51% repeat-x;
+  mask:conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) top/14px 51% repeat-x,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/14px 51% repeat-x}
+.rc-k{text-align:center;font-family:var(--mono);font-size:12px;line-height:16px;font-weight:600;letter-spacing:1.5px;color:#111}
+.rc-h{text-align:center;font-family:Shrikhand,Pretendard,sans-serif;font-weight:400;font-size:26px;line-height:34px;color:#FF4FA3;margin-top:4px}
+.rc-meta{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:14px 0 0;font-family:var(--mono);font-size:12px;line-height:18px;color:#555}
+.rc-meta dt{color:#111;font-weight:600}
+.rc-meta dd{margin:0}
+.rc-hr{border-top:1.5px dashed #CFCFD4;margin:14px 0}
+.rc-col{display:grid;grid-template-columns:24px 1fr auto;gap:8px;font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:1px;color:#888;margin-bottom:4px}
+.rc-l{list-style:none;margin:0;padding:0}
+.rc-row{width:100%;display:grid;grid-template-columns:24px 52px 1fr auto;gap:10px;align-items:start;padding:10px 0;border:0;background:none;text-align:left;color:var(--ink);font:inherit}
+.rc-l li + li .rc-row{border-top:1px dotted #E2E2E6}
+.rc-row.dim{opacity:.5}
+.rc-no{font-family:var(--mono);font-size:13px;line-height:20px;font-weight:500;color:#111}
+html body .rc-im{position:relative;display:block;width:52px;height:52px;border-radius:8px;overflow:hidden;box-shadow:inset 0 0 0 1px #EEE}
+.rc-t{min-width:0;display:flex;flex-direction:column;gap:1px}
+.rc-t small{font-size:12px;line-height:16px;color:var(--sub)}
+.rc-t b{font-size:14px;line-height:20px;font-weight:600;word-break:keep-all;overflow-wrap:anywhere}
+.rc-s{display:flex;align-items:center;gap:5px;font-size:13px;line-height:18px;color:var(--ink2)}
+.rc-s .sw{width:12px;height:12px;flex:none}
+.rc-st{font-family:var(--mono);font-size:11px;line-height:16px;color:#888;margin-top:2px}
+.rc-st.hot{color:#E8388C}
+.rc-p{font-family:var(--mono);font-size:13px;line-height:20px;font-weight:500;white-space:nowrap;text-align:right}
+.rc-tot{display:flex;align-items:baseline;justify-content:space-between;font-family:var(--mono)}
+.rc-tot span{font-size:14px;font-weight:600;letter-spacing:1px}
+.rc-tot small{font-size:11px;font-weight:500;color:#888;margin-left:6px;letter-spacing:0}
+.rc-tot b{font-size:17px;font-weight:600}
+.rc-bar{height:46px;margin:4px 10px 0;background:repeating-linear-gradient(90deg,#111 0 2px,#0000 2px 4px,#111 4px 5px,#0000 5px 8px,#111 8px 11px,#0000 11px 12px,#111 12px 13px,#0000 13px 16px,#111 16px 17px,#0000 17px 19px,#111 19px 22px,#0000 22px 23px)}
+.rc-ty{text-align:center;font-family:var(--mono);font-size:11px;letter-spacing:1.5px;color:#555;margin-top:10px}
+
 /* sheet / dialog / toast */
 .scrim{position:fixed;inset:0;z-index:60;background:rgba(10,10,20,.42);opacity:0;pointer-events:none;transition:opacity .2s}
 .scrim.show{opacity:1;pointer-events:auto}
@@ -845,7 +901,7 @@ body[data-dcolor=orange] .wrap > .card.soft:first-child{background:#F3F3F5!impor
 .way-btn small{display:block;font-size:12px;color:var(--sub);margin-top:2px}
 
 </style>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shrikhand&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shrikhand&display=swap"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <script>(function(){var q=new URLSearchParams(location.search).get('lang');try{if(q==='en'||q==='ko')localStorage.setItem('pouch.lang',q)}catch(e){}var l=q||(/\/en\/?$/.test(location.pathname)?'en':null);if(!l){try{l=localStorage.getItem('pouch.lang')}catch(e){}}window.POUCH_LANG=l||'ko';if(window.POUCH_LANG==='en')document.documentElement.lang='en';})();</script>
 <style id="ds-textfield">body input:not([type=range]):not([type=date]):not([type=file]):not([type=checkbox]):not([type=radio]),body textarea{font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,system-ui,sans-serif;font-size:16px!important;font-weight:500}body input::placeholder,body textarea::placeholder{font-size:16px;font-weight:400}</style><style id="ds-radius">.seg{border-radius:16px!important;padding:4px!important}.seg button{border-radius:12px!important}</style><style id="ds-nav">:root{--tab-h:68px!important}.tabbar .add-t span.plus{margin-top:0!important}</style><style id="ds-hook">.hook h2{margin-bottom:24px!important}</style><style id="ds-spin">.spin{display:inline-block;width:28px;height:28px;border-radius:50%;border:3px solid #ECECF1;border-top-color:var(--cta);animation:spin .8s linear infinite;flex:none}.spin.sm{width:16px;height:16px;border-width:2px;margin-right:8px;vertical-align:-3px;border-color:rgba(0,0,0,.12);border-top-color:currentColor}@keyframes spin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.spin{animation-duration:2s}}.lc-spin{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:20px}.lc-spin .lc-msg{margin:0}</style></head>
 <body>
@@ -1361,7 +1417,7 @@ const hist = [];
 function route() { const h = location.hash.replace(/^#\/?/, ''); const [name, ...rest] = h.split('/'); return { name: name || 'home', arg: decodeURIComponent(rest.join('/')) }; }
 function render() {
   const rt = route(), V = VIEWS[rt.name] ? rt.name : 'home', main = MAIN.includes(V);
-  document.body.classList.toggle('sub', !main);
+  document.body.classList.toggle('sub', !main); document.body.classList.toggle('bagbg', V === 'home' || V === 'pouch');
   $('#gnb').hidden = !main; $('#gnb').innerHTML = main ? gnbHtml(V) : '';
   $('#tabbar').innerHTML = tabbarHtml(V);
   $('#app').innerHTML = VIEWS[V](rt.arg);
@@ -2152,6 +2208,57 @@ VIEWS.home = () => {
     <div id="pres" style="margin-top:14px">${pouchResults()}</div></div>`;
 };
 /* ---------- 내 파우치 ---------- */
+/* ---------- 홈: 가방 + 영수증 (what's in my bag) ---------- */
+const BAG_EN = { '립스틱': 'LIP', '아이섀도': 'EYESHADOW', '블러셔': 'BLUSH', '아이브로우': 'BROW', '아이라이너': 'LINER', '파운데이션': 'BASE', '컨실러': 'CONCEALER', '기타': 'ETC' };
+const BAG_ST = { saved: '찜', tested: '테스트 완료', buy: '구매 예정', bought: '구매 완료', pass: '패스', link: '링크 보관' };
+// 배경을 지운 제품 사진이 있으면 그 사진, 없으면 종류별 제품 모양을 내가 본 컬러로 그려요
+function bagShape(r) {
+  const c = esc(myColor(r) || r.hex || '#F3B6CF'), pans = r.pal && (r.pans || []).length ? r.pans.map(p => p.hex || p.c || p).filter(x => typeof x === 'string') : [];
+  const shine = '<rect x="40" y="46" width="5" height="38" rx="2.5" fill="#fff" opacity=".35"/>';
+  const S = b => `<svg viewBox="0 0 100 100" aria-hidden="true">${b}</svg>`;
+  const caseF = '#F4EDE6', caseS = '#E4D7CB';
+  switch (r.cat) {
+    case '아이섀도': { const pc = [0, 1, 2, 3].map(i => esc(pans[i] || c)), op = pans.length ? [1, 1, 1, 1] : [.45, .7, .85, 1];
+      return S(`<rect x="8" y="20" width="84" height="60" rx="10" fill="${caseF}" stroke="${caseS}" stroke-width="1.5"/>${[[16, 28], [52, 28], [16, 52], [52, 52]].map(([x, y], i) => `<rect x="${x}" y="${y}" width="32" height="20" rx="5" fill="${pc[i]}" opacity="${op[i]}"/>`).join('')}`); }
+    case '블러셔': return S(`<circle cx="50" cy="52" r="40" fill="${caseF}" stroke="${caseS}" stroke-width="1.5"/><circle cx="50" cy="52" r="30" fill="${c}"/><ellipse cx="40" cy="42" rx="10" ry="6" fill="#fff" opacity=".3"/>`);
+    case '아이브로우': case '아이라이너': return S(`<g transform="rotate(-38 50 50)"><rect x="44" y="6" width="12" height="70" rx="2" fill="#3A3A3E"/><rect x="44" y="6" width="12" height="9" rx="2" fill="${c}"/><path d="M44 76 H56 L50 94 Z" fill="#E9D3B8"/><path d="M47.6 87 H52.4 L50 94 Z" fill="${c}"/></g>`);
+    case '파운데이션': return S(`<circle cx="50" cy="52" r="42" fill="#F7F3EE" stroke="${caseS}" stroke-width="1.5"/><circle cx="50" cy="52" r="32" fill="${c}"/><ellipse cx="40" cy="42" rx="11" ry="6" fill="#fff" opacity=".3"/>`);
+    case '컨실러': return S(`<rect x="40" y="6" width="20" height="36" rx="5" fill="#EDEDED" stroke="#DDD"/><rect x="38" y="40" width="24" height="54" rx="7" fill="${c}"/>${shine}`);
+    case '기타': return S(`<path d="M50 8C50 8 20 46 20 64A30 30 0 0 0 80 64C80 46 50 8 50 8Z" fill="${c}"/><ellipse cx="40" cy="60" rx="5" ry="9" fill="#fff" opacity=".35"/>`);
+    default: return S(`<rect x="38" y="6" width="24" height="36" rx="5" fill="#2A2A2E"/><rect x="35" y="40" width="30" height="54" rx="8" fill="${c}"/><rect x="35" y="40" width="30" height="5" fill="#000" opacity=".12"/>${shine}`);
+  }
+}
+function bagArt(r) { const t = imgTag(r); return /class="cut"/.test(t) ? t : bagShape(r); }
+function rcSt(r) {
+  if (r.failed) return ['써보니 실패', ''];
+  if (r.bought) return ['구매 완료', ''];
+  if (r.decision === 'pass') return ['패스', ''];
+  if (r.decision === 'buy') return ['구매 예정', 'hot'];
+  if (r.linkOnly) return ['링크 보관', ''];
+  if (isTested(r)) { const keys = EVALS[r.cat] || EVALS['기타'], g = keys.filter(k => r.rates && r.rates[k] === 3).length; return [`테스트 완료 · 만족 ${g}/${keys.length}`, '']; }
+  return ['찜', 'hot'];
+}
+function bagHtml(list) {
+  const show = list.filter(r => r.decision !== 'pass').slice(0, 6), more = list.filter(r => r.decision !== 'pass').length - show.length;
+  const label = ui.cat === '전체' ? 'MY POUCH' : (BAG_EN[ui.cat] || 'MY POUCH');
+  return `<div class="bag"><div class="bag-h"><svg viewBox="0 0 200 84" preserveAspectRatio="none" aria-hidden="true"><path d="M8 84 L22 3 Q23 1 26 1 H174 Q177 1 178 3 L192 84"/><path d="M40 84 L50 30 H150 L160 84"/></svg><b>${label}</b></div>
+    <div class="bag-b">${show.length ? show.map((r, i) => `<button class="bag-it" data-act="open" data-id="${esc(r.id)}" aria-label="${esc((r.brand || '') + ' ' + r.name)}"><em>(${i + 1})</em><span class="bag-im">${bagArt(r)}</span></button>`).join('') : '<p class="bag-empty">비어 있어요</p>'}
+    ${more > 0 ? `<span class="bag-more">+${more}</span>` : ''}</div></div>`;
+}
+function receiptHtml(list, q) {
+  const d = new Date(), p2 = n => String(n).padStart(2, '0'), live = list.filter(r => r.decision !== 'pass'), tot = live.reduce((s, r) => s + (+r.price || 0), 0);
+  const filt = [ui.cat === '전체' ? '전체' : CAT_SHORT[ui.cat], BAG_ST[ui.st] || '전체 상태'].join(' · ');
+  return `<div class="rc-wrap"><div class="rc">
+    <p class="rc-k">POUCH RECEIPT</p><h3 class="rc-h">what's in my pouch</h3>
+    <dl class="rc-meta"><dt>DATE</dt><dd>${d.getFullYear()}.${p2(d.getMonth() + 1)}.${p2(d.getDate())}</dd><dt>${q ? 'SEARCH' : 'FILTER'}</dt><dd>${q ? `'${esc(ui.q.trim())}' · ` : ''}${esc(filt)}</dd><dt>ORDER</dt><dd>등록순</dd></dl>
+    <div class="rc-hr"></div>
+    <div class="rc-col"><span>NO</span><span>ITEM</span><span>PRICE</span></div>
+    <ol class="rc-l">${list.map((r, i) => { const [st, c] = rcSt(r); return `<li><button class="rc-row${r.decision === 'pass' ? ' dim' : ''}" data-act="open" data-id="${esc(r.id)}"><span class="rc-no">${p2(i + 1)}</span><span class="rc-im">${imgTag(r)}</span><span class="rc-t"><small>${esc(r.brand || '브랜드')}</small><b>${esc(r.name)}</b>${r.shade ? `<span class="rc-s">${swatch(r)}${esc(r.shade)}</span>` : ''}<span class="rc-st${c ? ' ' + c : ''}">${st}</span></span><span class="rc-p">${r.price ? won(r.price) : '-'}</span></button></li>`; }).join('')}</ol>
+    <div class="rc-hr"></div>
+    <div class="rc-tot"><span>TOTAL<small>${live.length} ITEMS</small></span><b>${won(tot) || '0원'}</b></div>
+    <div class="rc-hr"></div>
+    <div class="rc-bar" aria-hidden="true"></div><p class="rc-ty">THANK YOU · POUCH</p></div></div>`;
+}
 let TCAT = '';
 function homeActs(pool) {
   const cn = ui.cat === '전체' ? '' : (CAT_SHORT[ui.cat] || ui.cat) + ' ';
@@ -2179,10 +2286,9 @@ function pouchResults() {
   list.sort((a, b) => (a.decision === 'pass') - (b.decision === 'pass') || (b.createdAt || 0) - (a.createdAt || 0));
   return `<div class="utabs" style="margin:0 calc(var(--pad) * -1)">${cats.map(k => `<button class="${k === ui.cat ? 'on' : ''}" data-act="cat" data-c="${esc(k)}">${k === '전체' ? '전체' : CAT_SHORT[k]}</button>`).join('')}</div>
     <div class="chips" style="margin-top:14px"><button class="chip sm${!ui.st ? ' on' : ''}" data-act="st" data-st="">전체 <small>${pool.length}</small></button>${STAGES.map(([k, t]) => `<button class="chip sm${ui.st === k ? ' on' : ''}" data-act="st" data-st="${k}">${t} <small>${c[k]}</small></button>`).join('')}${np ? `<button class="chip sm${ui.st === 'pass' ? ' on' : ''}" data-act="st" data-st="pass">패스 <small>${np}</small></button>` : ''}${nlink ? `<button class="chip sm${ui.st === 'link' ? ' on' : ''}" data-act="st" data-st="link">링크 보관 <small>${nlink}</small></button>` : ''}</div>
-    ${homeActs(pool)}<div style="display:flex;align-items:center;justify-content:space-between;margin:16px 0 12px"><span class="small muted">${q ? `'${esc(ui.q.trim())}' 검색 결과 ` : ''}${list.length}개 · 등록순</span>
-      </div>
+    ${homeActs(pool)}
     ${q ? trashBanner(seenAll().filter(r => qMatch([r.brand, r.name, r.shade].join(' '), q)), '전에 테스트해 본 제품이에요').replace('class="msg err trw"', 'class="msg err trw" style="margin-bottom:14px"') : ''}
-    ${list.length ? `<div class="grid wide">${list.map(r => pcard(r)).join('')}</div>` : `<div class="empty">${blankArt(q ? 'search' : 'pouch')}<b>${q ? '찾는 제품이 없어요' : '아직 없어요'}</b><p>${q ? '다른 이름으로 찾아보세요.' : '링크로 제품을 담아 보세요.'}</p>${q ? '' : `<div class="empty-btns"><button class="btn rose" data-act="go" data-h="#/add">${I.plus}제품 담기</button></div>`}</div>`}`;
+    ${list.length ? bagHtml(list) + receiptHtml(list, q) : !q && pool.length ? bagHtml([]) : `<div class="empty">${blankArt(q ? 'search' : 'pouch')}<b>${q ? '찾는 제품이 없어요' : '아직 없어요'}</b><p>${q ? '다른 이름으로 찾아보세요.' : '링크로 제품을 담아 보세요.'}</p>${q ? '' : `<div class="empty-btns"><button class="btn rose" data-act="go" data-h="#/add">${I.plus}제품 담기</button></div>`}</div>`}`;
 }
 VIEWS.pouch = () => VIEWS.home();
 VIEWS.pouch0 = () => {
