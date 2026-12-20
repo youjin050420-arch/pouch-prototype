@@ -492,8 +492,10 @@ body.dragging{user-select:none;-webkit-user-select:none}
 .own-dup i{flex:none;width:16px;height:16px;color:#BDBDC4;display:inline-flex}
 .sim-st{display:block;font-size:12px;line-height:16px;color:var(--sub);margin-top:2px}
 
-.home-acts{margin-top:12px;flex-wrap:wrap}
-.home-acts .btn{flex:0 0 auto}
+.home-cta{width:100%;margin-top:14px}
+.home-acts{display:flex;gap:8px;margin-top:14px}
+.home-acts .btn{flex:1;min-width:0}
+.tabbar-in{grid-template-columns:repeat(3,1fr)!important}
 /* sheet / dialog / toast */
 .scrim{position:fixed;inset:0;z-index:60;background:rgba(10,10,20,.42);opacity:0;pointer-events:none;transition:opacity .2s}
 .scrim.show{opacity:1;pointer-events:auto}
@@ -1353,7 +1355,7 @@ let CMP = { g: '', sel: [] };
 let W = null, WR = null; // 기록 폼 작업본
 let JUST = new Set();
 const AFTER = [];
-const MAIN = ['home', 'pouch', 'plan', 'my', 'trash'];
+const MAIN = ['home', 'pouch', 'my'];
 const hist = [];
 
 function route() { const h = location.hash.replace(/^#\/?/, ''); const [name, ...rest] = h.split('/'); return { name: name || 'home', arg: decodeURIComponent(rest.join('/')) }; }
@@ -1378,7 +1380,7 @@ addEventListener('hashchange', () => {
 const topbar = (title, { right = '', close = false, line = false } = {}) =>
   `<header class="tb${line ? ' line' : ''}"><button class="ib" data-act="${close ? 'test-close' : 'back'}" aria-label="${close ? '닫기' : '뒤로'}">${close ? I.close : I.back}</button><h1>${esc(title)}</h1><div class="tb-r">${right}</div></header>`;
 function gnbHtml(cur) {
-  const t = [['home', '#/', '홈'], ['plan', '#/plan', '쇼핑리스트'], ['trash', '#/trash', '휴지통'], ['my', '#/my', '마이']];
+  const t = [['home', '#/', '홈'], ['my', '#/my', '마이']];
   return `<div class="gnb-in"><a class="logo" href="#/" aria-label="파우치 홈"><span class="logo-word">pouch</span></a>
     <nav class="gnb-tabs">${t.map(([k, h, n]) => `<a href="${h}" class="${cur === k ? 'on' : ''}">${n}</a>`).join('')}</nav><div class="sp"></div>
     <a class="btn rose gnb-add" href="#/add">${I.plus}제품 담기</a></div>`;
@@ -1386,8 +1388,8 @@ function gnbHtml(cur) {
 function tabbarHtml(cur) {
   const nb = records.filter(r => r.decision === 'buy' && !r.bought).length;
   const t = (k, h, n, icon) => `<a href="${h}" class="${(cur === 'pouch' ? 'home' : cur) === k ? 'on' : ''}">${icon}<span>${n}${k === 'plan' && nb ? ` ${nb}` : ''}</span></a>`;
-  return `<div class="tabbar-in">${t('home', '#/', '홈', I.home)}${t('plan', '#/plan', '쇼핑리스트', I.cart)}
-    <a href="#/add" class="add-t"><span class="plus">${I.plus}</span></a>${t('trash', '#/trash', '휴지통', I.trash)}${t('my', '#/my', '마이', I.user)}</div>`;
+  return `<div class="tabbar-in">${t('home', '#/', '홈', I.home)}
+    <a href="#/add" class="add-t"><span class="plus">${I.plus}</span></a>${t('my', '#/my', '마이', I.user)}</div>`;
 }
 const counts = list => { const c = { saved: 0, tested: 0, buy: 0, bought: 0 }; list.forEach(r => c[stage(r)]++); return c; };
 function progHtml(c, n) {
@@ -2145,17 +2147,21 @@ VIEWS.home = () => {
   if (!records.length) return hookHtml();
   ui.pmode = 'all';
   if (ui.focusSearch) { ui.focusSearch = false; AFTER.push(() => { const i = $('#pq'); i && i.focus(); }); }
-  const nSaved = records.filter(r => stage(r) === 'saved' && r.decision !== 'pass').length;
-  const nTested = records.filter(r => isTested(r) && !r.bought).length, nCmp = records.filter(r => !r.linkOnly).length;
-  const acts = [nSaved ? `<button class="btn line sm" data-act="test" data-d="none">매장 테스트 · 찜 ${nSaved}</button>` : '',
-    nTested ? '<button class="btn line sm" data-act="go" data-h="#/report/none">결과 보고서</button>' : '',
-    nCmp >= 2 ? '<button class="btn line sm" data-act="compare" data-g="">나란히 비교</button>' : ''].join('');
   return `<div class="wrap" style="padding-top:14px">
     <label class="search">${I.search}<input id="pq" data-in="q" value="${esc(ui.q)}" placeholder="브랜드, 제품명, 컬러로 찾기" autocomplete="off" type="search">${ui.q ? `<button class="x" data-act="q-clear" aria-label="지우기">${I.close}</button>` : ''}</label>
-    ${acts ? `<div class="btn-row home-acts">${acts}</div>` : ''}
     <div id="pres" style="margin-top:14px">${pouchResults()}</div></div>`;
 };
 /* ---------- 내 파우치 ---------- */
+let TCAT = '';
+function homeActs(pool) {
+  const cn = ui.cat === '전체' ? '' : (CAT_SHORT[ui.cat] || ui.cat) + ' ';
+  if (ui.st === 'saved') { const n = pool.filter(r => stage(r) === 'saved' && r.decision !== 'pass').length;
+    return n ? `<button class="btn rose md home-cta" data-act="test-cat">${cn}찜 ${n}개 매장 테스트 시작</button>` : ''; }
+  if (ui.st === 'tested') { const t = pool.filter(r => isTested(r) && !r.bought).length, c = pool.filter(r => !r.linkOnly).length;
+    return t ? `<div class="home-acts"><button class="btn line md" data-act="go" data-h="#/report/none">결과 보고서</button>${c >= 2 ? `<button class="btn line md" data-act="cmp-cat">${cn}나란히 비교</button>` : ''}</div>` : ''; }
+  if (ui.st === 'buy') return pool.some(r => r.decision === 'buy' && !r.bought) ? '<button class="btn line md home-cta" data-act="go" data-h="#/plan">쇼핑리스트에서 순위 정하기</button>' : '';
+  return '';
+}
 function pouchResults() {
   const q = ui.q.trim().toLowerCase();
   if (ui.pmode === 'drawers' && !q) {
@@ -2170,13 +2176,13 @@ function pouchResults() {
   const nlink = pool.filter(r => r.linkOnly).length;
   list = pool.filter(r => !ui.st || (ui.st === 'link' ? r.linkOnly : ui.st === 'pass' ? r.decision === 'pass' : stage(r) === ui.st && (ui.st !== 'tested' || r.decision !== 'pass')));
   const sorters = { mine: (a, b) => ordKey(a) - ordKey(b), new: (a, b) => b.createdAt - a.createdAt, price: (a, b) => (+a.price || 1e9) - (+b.price || 1e9), score: (a, b) => ratio(b) - ratio(a) || b.createdAt - a.createdAt };
-  list.sort((a, b) => (a.decision === 'pass') - (b.decision === 'pass') || sorters[ui.sort](a, b));
+  list.sort((a, b) => (a.decision === 'pass') - (b.decision === 'pass') || (b.createdAt || 0) - (a.createdAt || 0));
   return `<div class="utabs" style="margin:0 calc(var(--pad) * -1)">${cats.map(k => `<button class="${k === ui.cat ? 'on' : ''}" data-act="cat" data-c="${esc(k)}">${k === '전체' ? '전체' : CAT_SHORT[k]}</button>`).join('')}</div>
     <div class="chips" style="margin-top:14px"><button class="chip sm${!ui.st ? ' on' : ''}" data-act="st" data-st="">전체 <small>${pool.length}</small></button>${STAGES.map(([k, t]) => `<button class="chip sm${ui.st === k ? ' on' : ''}" data-act="st" data-st="${k}">${t} <small>${c[k]}</small></button>`).join('')}${np ? `<button class="chip sm${ui.st === 'pass' ? ' on' : ''}" data-act="st" data-st="pass">패스 <small>${np}</small></button>` : ''}${nlink ? `<button class="chip sm${ui.st === 'link' ? ' on' : ''}" data-act="st" data-st="link">링크 보관 <small>${nlink}</small></button>` : ''}</div>
-    <div style="display:flex;align-items:center;justify-content:space-between;margin:16px 0 12px"><span class="small muted">${q ? `'${esc(ui.q.trim())}' 검색 결과 ` : ''}${list.length}개${list.length > 1 ? ' · 꾹 눌러서 옮겨요' : ''}</span>
-      <button class="sort-sel" data-act="sort-sheet" aria-haspopup="dialog">${(SORTS.find(([k]) => k === ui.sort) || SORTS[0])[1]}<span class="sort-chev">${I.chev}</span></button></div>
+    ${homeActs(pool)}<div style="display:flex;align-items:center;justify-content:space-between;margin:16px 0 12px"><span class="small muted">${q ? `'${esc(ui.q.trim())}' 검색 결과 ` : ''}${list.length}개 · 등록순</span>
+      </div>
     ${q ? trashBanner(seenAll().filter(r => qMatch([r.brand, r.name, r.shade].join(' '), q)), '전에 테스트해 본 제품이에요').replace('class="msg err trw"', 'class="msg err trw" style="margin-bottom:14px"') : ''}
-    ${list.length ? `<div class="grid wide" data-sort="all">${list.map(r => pcard(r)).join('')}</div>` : `<div class="empty">${blankArt(q ? 'search' : 'pouch')}<b>${q ? '찾는 제품이 없어요' : '아직 없어요'}</b><p>${q ? '다른 이름으로 찾아보세요.' : '링크로 제품을 담아 보세요.'}</p>${q ? '' : `<div class="empty-btns"><button class="btn rose" data-act="go" data-h="#/add">${I.plus}제품 담기</button></div>`}</div>`}`;
+    ${list.length ? `<div class="grid wide">${list.map(r => pcard(r)).join('')}</div>` : `<div class="empty">${blankArt(q ? 'search' : 'pouch')}<b>${q ? '찾는 제품이 없어요' : '아직 없어요'}</b><p>${q ? '다른 이름으로 찾아보세요.' : '링크로 제품을 담아 보세요.'}</p>${q ? '' : `<div class="empty-btns"><button class="btn rose" data-act="go" data-h="#/add">${I.plus}제품 담기</button></div>`}</div>`}`;
 }
 VIEWS.pouch = () => VIEWS.home();
 VIEWS.pouch0 = () => {
@@ -2484,11 +2490,11 @@ function barGo() {
 /* ---------- 매장 테스트 ---------- */
 const saveS = () => save(K.sess, S);
 function startTest(did) {
-  const inG = r => did === 'none' ? !drawerOf(r) : r.drawer === did;
+  const inG = r => (did === 'none' ? !drawerOf(r) : r.drawer === did) && (!TCAT || r.cat === TCAT);
   let pool = records.filter(r => inG(r) && !r.bought && stage(r) === 'saved');
   if (!pool.length) pool = records.filter(r => inG(r) && !r.bought && r.decision !== 'pass');
   if (!pool.length) return toast('테스트할 제품이 없어요');
-  S = { did, ids: pool.map(r => r.id), i: 0, prep: true, removed: [], res: {}, skip: {}, at: Date.now(), done: false };
+  S = { did, cat: TCAT, ids: pool.map(r => r.id), i: 0, prep: true, removed: [], res: {}, skip: {}, at: Date.now(), done: false };
   saveS(); go('#/test/' + did);
 }
 VIEWS.test = did => {
@@ -2498,7 +2504,7 @@ VIEWS.test = did => {
   if (S.prep) {
     AFTER.push(bindDrag);
     return `${topbar('테스트 준비', { close: true, line: true })}
-      <div class="wrap" style="padding-top:18px"><p class="small" style="font-weight:700;color:var(--rose-d)">${esc(d ? d.name : '전체 제품')}</p>
+      <div class="wrap" style="padding-top:18px"><p class="small" style="font-weight:700;color:var(--rose-d)">${esc(d ? d.name : S.cat ? (CAT_SHORT[S.cat] || S.cat) + ' 찜' : '전체 제품')}</p>
         <h2 style="font-size:21px;font-weight:800;letter-spacing:-.5px;margin-top:2px">오늘 테스트할 제품 ${S.ids.length}개</h2>
         <p class="small muted" style="margin-top:4px">끌어서 순서를 바꾸고, 안 볼 제품은 빼요.</p>
         <div class="pp" id="pp" style="margin-top:14px">${S.ids.map((id, k) => { const r = R(id); return `<div class="pp-row" data-k="${k}"><button class="grip" data-grip="${k}" aria-label="끌어서 순서 바꾸기">${I.grip}</button><span class="n">${k + 1}</span><span class="th">${imgTag(r)}</span>
@@ -2656,7 +2662,7 @@ VIEWS.similar = arg => {
 };
 /* ---------- 나란히 비교 ---------- */
 VIEWS.compare = () => {
-  const g = CMP.g, pool = records.filter(r => (g ? r.drawer === g : !drawerOf(r)));
+  const g = CMP.g, pool = records.filter(r => (g ? r.drawer === g : !drawerOf(r)) && (!CMP.cat || r.cat === CMP.cat));
   CMP.sel = CMP.sel.filter(id => pool.some(r => r.id === id));
   if (!CMP.sel.length) CMP.sel = pool.filter(isTested).sort((a, b) => ratio(b) - ratio(a)).slice(0, 3).map(r => r.id);
   const list = [...pool].sort((a, b) => (a.failed ? 1 : 0) - (b.failed ? 1 : 0) || (isTested(b) ? 1 : 0) - (isTested(a) ? 1 : 0) || ratio(b) - ratio(a) || ordKey(a) - ordKey(b)), keys = [...new Set(list.flatMap(r => EVALS[r.cat] || []))];
@@ -2695,7 +2701,7 @@ VIEWS.plan = () => {
       <div style="margin-top:12px">${bought.map(r => rowItem(r, `${r.failed ? '<span class="bd fail">실패</span>' : ''}<span class="xs muted" style="display:block">${md(r.boughtAt)}</span><button class="link" style="min-height:28px;font-size:12px;padding:0" data-act="unbought" data-id="${esc(r.id)}">되돌리기</button>`)).join('')}</div>`
       : `<div class="empty">${blankArt('bag')}<b>아직 산 제품이 없어요</b><p>구매 예정에서 '샀어요'를 누르면 여기 기록돼요.</p></div>`;
   }
-  return `<div class="wrap" style="padding-top:6px"><h2 style="font-size:22px;font-weight:800;letter-spacing:-.6px;margin-bottom:12px">쇼핑리스트</h2>${seg}${body}</div>`;
+  return `${topbar('쇼핑리스트', { line: true })}<div class="wrap" style="padding-top:14px">${seg}${body}</div>`;
 };
 /* ---------- 마이 ---------- */
 VIEWS.my = () => {
@@ -2786,6 +2792,8 @@ const ACT = {
     if (T.cur === null && T.ranked.length < 1) { T = null; return go('#/plan'); } rerender(); },
   'rk-mv': el => { const i = +el.dataset.i, j = i + +el.dataset.dir; [T.ranked[i], T.ranked[j]] = [T.ranked[j], T.ranked[i]]; rerender(); },
   'tour-done': () => { T.ranked.forEach((id, i) => patch(id, r => ({ ...r, priority: i + 1 }))); JUST = new Set(T.ranked); T = null; ui.planTab = 'buy'; toast('순위를 저장했어요'); go('#/plan'); },
+  'test-cat': () => { TCAT = ui.cat === '전체' ? '' : ui.cat; startTest('none'); },
+  'cmp-cat': () => { CMP = { g: '', sel: [], cat: ui.cat === '전체' ? '' : ui.cat }; go('#/compare'); },
   compare: el => { CMP = { g: el.dataset.g, sel: [] }; go('#/compare'); },
   'cmp-tg': el => { const id = el.dataset.id; if (CMP.sel.includes(id)) CMP.sel = CMP.sel.filter(x => x !== id); else if (CMP.sel.length >= 3) return toast('최대 3개까지 비교할 수 있어요'); else CMP.sel.push(id); rerender(); },
   'report-done': el => {
@@ -2958,8 +2966,8 @@ VIEWS.trash = arg => {
   const f = ui.trk || ''; if (f) list = list.filter(r => trashKind(r) === f);
   list.sort((a, b) => trashAt(b) - trashAt(a));
   const dname = did ? (did === 'none' ? '전체 제품' : (D(did) || {}).name) : '';
-  return `${did ? topbar(dname + ' 휴지통') : ''}
-    <div class="wrap" style="padding-top:${did ? 8 : 6}px">${did ? '' : '<h2 style="font-size:22px;font-weight:800;letter-spacing:-.6px;margin-bottom:12px">휴지통</h2>'}
+  return `${topbar(dname ? dname + ' 휴지통' : '휴지통')}
+    <div class="wrap" style="padding-top:8px">
       <div class="card soft small" style="line-height:1.6;color:var(--ink2)"><b style="color:var(--ink)">샀는데 실패했거나 지운 제품을 모아 둬요.</b><br>패스한 제품은 홈 목록의 '패스'에 남아요.</div>
       ${false && drawers.some(d => trashAll().some(r => r.drawer === d.id)) ? `<div class="chips" style="margin-top:14px">${drawers.filter(d => trashAll().some(r => r.drawer === d.id)).map(d => `<button class="chip sm" data-act="go" data-h="#/trash/${esc(d.id)}">${esc(d.name)} <small>${trashAll().filter(r => r.drawer === d.id).length}</small></button>`).join('')}</div>` : ''}
       <div class="chips" style="margin-top:12px"><button class="chip sm${!f ? ' on' : ''}" data-act="trk" data-k="">전체 <small>${n.pass + n.fail + n.del}</small></button>${Object.entries(TR_KIND).map(([k, t]) => n[k] ? `<button class="chip sm${f === k ? ' on' : ''}" data-act="trk" data-k="${k}">${t} <small>${n[k]}</small></button>` : '').join('')}</div>
