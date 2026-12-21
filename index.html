@@ -512,8 +512,10 @@ body.dragging{user-select:none;-webkit-user-select:none}
 .dt small{font-size:11px;line-height:14px;color:var(--sub)}
 .dt.add .dt-im{background:#fff;border:1.5px dashed #D5D5DA;place-items:center;color:var(--sub)}
 .dt.add .dt-im svg{width:22px;height:22px}
-.dt-bar{display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-size:14px;color:var(--ink2)}
-.dt-bar b{color:var(--ink);font-weight:700}
+.dt-div{height:8px;background:#F3F3F5;margin:14px calc(var(--pad) * -1) 0}
+.dt-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:20px;font-size:14px;color:var(--ink2)}
+.dt-bar h2{display:flex;align-items:baseline;gap:6px;min-width:0;margin:0;font-size:20px;line-height:28px;font-weight:700;letter-spacing:-.4px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dt-bar h2 small{font-size:14px;font-weight:500;letter-spacing:0;color:var(--sub)}
 .dt-bar .link{min-height:0;padding:4px 0;font-size:13px;color:var(--sub)}
 /* 테스트 완료 비교 리스트 */
 .tl-g{margin-top:4px}
@@ -2257,12 +2259,13 @@ VIEWS.home = () => {
   if (!records.length && !drawers.length) return hookHtml();
   ui.pmode = 'all'; drwOk();
   if (ui.focusSearch) { ui.focusSearch = false; AFTER.push(() => { const i = $('#pq'); i && i.focus(); }); }
-  const d = ui.drw && ui.drw !== 'none' ? D(ui.drw) : null;
+  const d = ui.drw ? D(ui.drw) : null, dn = d ? records.filter(r => r.drawer === d.id).length : records.length;
   return `<div class="wrap" style="padding-top:14px">
     <label class="search">${I.search}<input id="pq" data-in="q" value="${esc(ui.q)}" placeholder="브랜드, 제품명, 컬러로 찾기" autocomplete="off" type="search">${ui.q ? `<button class="x" data-act="q-clear" aria-label="지우기">${I.close}</button>` : ''}</label>
     ${drwStrip()}
-    ${d ? `<div class="dt-bar"><span><b>${esc(d.name)}</b>${d.cat ? ' · ' + esc(CAT_SHORT[d.cat] || d.cat) : ''}</span><button class="link" data-act="drawer-menu" data-d="${esc(d.id)}">서랍 편집</button></div>` : ''}
-    <div id="pres" style="margin-top:${d ? 6 : 12}px">${pouchResults()}</div></div>`;
+    <div class="dt-div"></div>
+    <div class="dt-bar"><h2>${d ? esc(d.name) : '전체'}<small>${dn}</small></h2>${d ? `<button class="link" data-act="drawer-menu" data-d="${esc(d.id)}">서랍 편집</button>` : ''}</div>
+    <div id="pres" style="margin-top:8px">${pouchResults()}</div></div>`;
 };
 /* ---------- 내 파우치 ---------- */
 /* ---------- MVP: 서랍 범위 도우미 ('all' = 전체 제품, 'none' = 서랍 없는 제품) ---------- */
@@ -2273,14 +2276,14 @@ let TCAT = '';
 let FAB_MINI = false, FAB_Y = 0;
 addEventListener('scroll', () => { const y = scrollY, f = document.querySelector('.fab'); if (!f) { FAB_Y = y; return; } if (Math.abs(y - FAB_Y) < 8) return; FAB_MINI = y > FAB_Y && y > 80; f.classList.toggle('fab-s', FAB_MINI); FAB_Y = y; }, { passive: true });
 /* 홈 위 서랍 줄: 에이블리 찜 폴더처럼 사진 조각을 모아 보여 줘요 */
-function drwOk() { if (ui.drw && ui.drw !== 'none' && !D(ui.drw)) ui.drw = ''; if (ui.drw === 'none' && !records.some(r => !drawerOf(r))) ui.drw = ''; }
+function drwOk() { if (ui.drw === 'none' || (ui.drw && !D(ui.drw))) ui.drw = ''; }
 function drwTile(id, name, list) {
   const pics = list.filter(r => r.decision !== 'pass').sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 4);
   return `<button class="dt${(ui.drw || '') === id ? ' on' : ''}" data-act="drw" data-d="${esc(id)}"><span class="dt-im n${pics.length}">${pics.map(r => `<span>${imgTag(r)}</span>`).join('')}</span><b>${esc(name)}</b><small>${list.length}</small></button>`;
 }
 function drwStrip() {
-  const loose = records.filter(r => !drawerOf(r));
-  return `<div class="dts">${drwTile('', '전체', records)}${drawers.map(d => drwTile(d.id, d.name, records.filter(r => r.drawer === d.id))).join('')}${loose.length && drawers.length ? drwTile('none', '서랍 없음', loose) : ''}<button class="dt add" data-act="new-drawer" data-for="home"><span class="dt-im">${I.plus}</span><b>새 서랍</b></button></div>`;
+  // 전체 = 기본 서랍. 서랍을 따로 고르지 않은 제품도 여기 있어요
+  return `<div class="dts">${drwTile('', '전체', records)}${drawers.map(d => drwTile(d.id, d.name, records.filter(r => r.drawer === d.id))).join('')}<button class="dt add" data-act="new-drawer" data-for="home"><span class="dt-im">${I.plus}</span><b>새 서랍</b></button></div>`;
 }
 /* 테스트 완료: 같은 칸에 같은 정보가 오는 비교 리스트 */
 function testedList(list) {
@@ -2373,7 +2376,7 @@ VIEWS.item = id => {
     <div class="d-head"><p class="d-brand">${esc(r.brand || (r.linkOnly ? r.shop : '브랜드'))}</p><h2 class="d-name">${esc(r.name)}</h2>
       ${r.shade || r.pal ? `<p class="d-shade">${swatch(r, 'lg')}${esc(r.shade)}${r.pal ? ` <span class="bd hold">${panStat(r).n}구 팔레트</span>` : ''}</p>` : ''}
       <p class="d-price">${r.price ? won(r.price) : '<span class="muted" style="font-size:16px;font-weight:500">가격 정보 없음</span>'}${r.listPrice && r.price && r.listPrice > r.price ? `<s>${won(r.listPrice)}</s>` : ''}</p>${priceSec(r)}${simDup(r)}
-      <p class="d-src"><span>${esc(drawerOf(r) ? drawerOf(r).name : '서랍 없음')} · ${md(r.createdAt)} 담음</span></p></div>
+      <p class="d-src"><span>${esc(drawerOf(r) ? drawerOf(r).name : '전체')} · ${md(r.createdAt)} 담음</span></p></div>
     <div class="d-div"></div>
     ${trashKind(r) ? `<div class="sec"><div class="msg err"><b>${r.failed ? '샀는데 실패한 제품이에요 · 휴지통에 있어요' : '패스한 제품이에요 · 기록은 그대로 남겨 둬요'}</b>${esc(whyText(r) || '이유를 남기지 않았어요')}<div class="btn-row"><button class="btn line sm" data-act="why" data-id="${esc(r.id)}" data-k="${r.failed ? 'fail' : 'pass'}">${whyText(r) ? '이유 고치기' : '이유 남기기'}</button><button class="btn line sm" data-act="restore" data-id="${esc(r.id)}">${r.failed ? '실패 표시 취소' : '다시 고민하기'}</button></div></div></div>` : ''}
     ${r.bought ? `<div class="sec"><div class="msg info bought-box"><b>${ymd(r.boughtAt)} 구매했어요${r.paid ? ` · ${won(r.paid)}` : ''}</b><button class="link" style="padding:0" data-act="unbought" data-id="${esc(r.id)}">구매 완료 취소</button>${r.failed ? '' : `<div class="btn-row"><button class="btn line sm" data-act="why" data-id="${esc(r.id)}" data-k="fail">써보니 실패했어요</button></div>`}</div></div>`
@@ -2498,7 +2501,7 @@ function addPickHtml() {
           : A.related ? (A.related.length ? `<div class="rel">${A.related.map((x, i) => `<button class="pc" data-act="pick-rel" data-i="${i}"><span class="pc-img"><img src="${esc(x.img)}" alt="" loading="lazy" data-fb="${esc(productArt(x))}"></span><span class="pc-b">${esc(x.brand)}</span><span class="pc-n" style="font-size:13px;line-height:18px">${esc(x.name)}</span><span class="pc-p" style="font-size:14px">${x.price ? won(x.price) : ''}</span></button>`).join('')}</div>` : '<p class="small muted">비슷한 상품을 찾지 못했어요.</p>')
           : `<button class="btn line md" data-act="rel-load">${I.search}올리브영에서 비슷한 상품 보기</button>`}</div>
       <div class="sec" style="padding:26px 0 0"><div class="sec-h"><h2>어느 서랍에 담을까요?</h2></div>
-        <div class="wrapchips"><button class="chip${!A.drawer ? ' on' : ''}" data-act="pick-drawer" data-d="">서랍 없이</button>${fit.concat(drawers.filter(d => d.cat !== p.cat)).map(d => `<button class="chip${A.drawer === d.id ? ' on' : ''}" data-act="pick-drawer" data-d="${esc(d.id)}">${esc(d.name)}${d.id === recId ? '<em>추천</em>' : ''}</button>`).join('')}<button class="chip add" data-act="new-drawer" data-for="add">${I.plus.replace('<svg', '<svg style="width:16px;height:16px"')}새 서랍</button></div>
+        <div class="wrapchips"><button class="chip${!A.drawer ? ' on' : ''}" data-act="pick-drawer" data-d="">전체에만</button>${fit.concat(drawers.filter(d => d.cat !== p.cat)).map(d => `<button class="chip${A.drawer === d.id ? ' on' : ''}" data-act="pick-drawer" data-d="${esc(d.id)}">${esc(d.name)}${d.id === recId ? '<em>추천</em>' : ''}</button>`).join('')}<button class="chip add" data-act="new-drawer" data-for="add">${I.plus.replace('<svg', '<svg style="width:16px;height:16px"')}새 서랍</button></div>
         <p class="hint" style="margin-top:10px">종류: <b>${esc(p.cat)}</b> <button class="link" style="min-height:0;padding:0 4px;font-size:12px" data-act="pick-cat">바꾸기</button></p>
         ${PAL_CATS.includes(p.cat) ? `<button class="chip sm${A.palette ? ' on' : ''}" style="margin-top:10px" data-act="pick-pal">${A.palette ? '✓ ' : ''}여러 칸 팔레트예요</button>${A.palette ? '<p class="hint" style="margin-top:6px">칸마다 색을 뽑아서, 매장에서 쓸 칸을 체크할 수 있어요.</p>' : ''}` : ''}</div>
       <div style="height:20px"></div></div>
@@ -2798,7 +2801,7 @@ VIEWS.similar = arg => {
     ${row('제품', q => `<button class="cmp-hd" data-act="${q === r ? 'back' : 'go'}" data-h="#/item/${esc(q.id)}"><span class="cmp-im">${imgTag(q)}${q === r ? '<em class="cmp-me">이 제품</em>' : bought.includes(q) ? '<em class="cmp-me">같은 제품</em>' : ''}</span><span class="cmp-b">${esc(q.brand)} ${esc(q.name)}</span><span class="cmp-n">${esc(q.shade || q.name)}</span></button>`)}
     ${row('가격', q => +q.price ? `<b class="cmp-p">${won(q.price)}</b>${ps.length > 1 && +q.price === lo && lo < hiP ? '<em class="pr2-lo">가장 저렴</em>' : ''}` : '<span class="muted">가격 모름</span>')}
     ${row('상태', q => simSt(q))}
-    ${row('서랍', q => esc(drawerOf(q) ? drawerOf(q).name : '서랍 없음'))}
+    ${row('서랍', q => esc(drawerOf(q) ? drawerOf(q).name : '전체'))}
     ${row('내가 본 색', q => myColor(q) || q.hex ? `<span class="cmp-dots"><i style="background:${esc(myColor(q) || q.hex)}"></i></span>${myColor(q) ? '' : '<small>웹 컬러</small>'}` : '<span class="muted">-</span>')}
     ${row('만족', q => isTested(q) ? `${score(q)}/${maxScore(q)}` : '<span class="muted">-</span>', (q, i) => sc[i] && sc[i] === best ? ' class="hi"' : '')}
     ${row('좋은 점', q => q.pros ? esc(q.pros) : '<span class="muted">-</span>')}
@@ -2929,11 +2932,11 @@ const ACT = {
   'drawer-menu': el => { const id = el.dataset.d; menu([['drawer-rename', I.edit, '이름·종류 바꾸기', `data-d="${esc(id)}"`], ['drawer-del', I.trash, '서랍 삭제', `data-d="${esc(id)}"`, 'danger']]); },
   'drawer-rename': el => drawerSheet(D(el.dataset.d)),
   'drawer-del': el => { const d = D(el.dataset.d), n = records.filter(r => r.drawer === d.id).length;
-    confirmBox(`'${d.name}' 서랍을 삭제할까요?`, n ? `안에 있던 제품 ${n}개는 지우지 않고 '서랍 없는 제품'으로 옮겨요.` : '빈 서랍이에요.', '삭제', () => {
+    confirmBox(`'${d.name}' 서랍을 삭제할까요?`, n ? `안에 있던 제품 ${n}개는 지우지 않고 '전체'에 그대로 남아요.` : '빈 서랍이에요.', '삭제', () => {
       drawers = drawers.filter(x => x.id !== d.id); records.forEach(r => { if (r.drawer === d.id) r.drawer = ''; }); commit(); toast('서랍을 삭제했어요'); go('#/pouch'); }); },
   'add-to': el => { A = newAdd(el.dataset.d === 'none' ? '' : el.dataset.d); go('#/add'); },
   'item-menu': el => { const id = el.dataset.id; menu([...(hasTest(R(id)) ? [['go', I.edit, '테스트 기록 수정', `data-h="#/record/${esc(id)}"`]] : []), ['edit-info', I.edit, '제품 정보 고치기', `data-id="${esc(id)}"`], ['move-sheet', I.move, '다른 서랍으로 옮기기', `data-id="${esc(id)}"`], ...(R(id).pal ? [['pal-toggle', I.spark, '한 가지 색으로 기록하기', `data-id="${esc(id)}"`]] : []), ['del-item', I.trash, '삭제', `data-id="${esc(id)}"`, 'danger']]); },
-  'move-sheet': el => { const r = R(el.dataset.id); openSheet(`<h3>어느 서랍으로 옮길까요?</h3><div class="body"><div class="wrapchips"><button class="chip${!r.drawer ? ' on' : ''}" data-act="move-to" data-id="${esc(r.id)}" data-d="">서랍 없이</button>${drawers.map(d => `<button class="chip${r.drawer === d.id ? ' on' : ''}" data-act="move-to" data-id="${esc(r.id)}" data-d="${esc(d.id)}">${esc(d.name)}</button>`).join('')}</div></div>`); },
+  'move-sheet': el => { const r = R(el.dataset.id); openSheet(`<h3>어느 서랍으로 옮길까요?</h3><div class="body"><div class="wrapchips"><button class="chip${!r.drawer ? ' on' : ''}" data-act="move-to" data-id="${esc(r.id)}" data-d="">전체에만</button>${drawers.map(d => `<button class="chip${r.drawer === d.id ? ' on' : ''}" data-act="move-to" data-id="${esc(r.id)}" data-d="${esc(d.id)}">${esc(d.name)}</button>`).join('')}</div></div>`); },
   'move-to': el => { patch(el.dataset.id, r => { r.drawer = el.dataset.d; delete r.priority; return r; }); normPriority(); closeSheet(); toast('옮겼어요'); rerender(); },
   'del-item': el => confirmBox('휴지통으로 옮길까요?', '휴지통에서 언제든 되살릴 수 있어요.', '옮기기', () => { const r = R(el.dataset.id); bin.unshift({ ...r, deletedAt: Date.now() }); records = records.filter(x => x.id !== r.id); commit(); toast('휴지통으로 옮겼어요'); back('#/pouch'); }),
   dec: el => { const r = setDecision(el.dataset.id, el.dataset.d); if (r && r.decision === 'pass') { rerender(); return whySheet(r.id, 'pass'); } if (r && r.decision === 'buy') toast('쇼핑리스트에 담았어요'); rerender(); },
@@ -3268,7 +3271,7 @@ function drawLinkSheet(first) {
   const html = `<h3>링크만 보관할게요</h3><p class="sd">${esc(LS.info.shopName)} 페이지 링크만 보관해요.</p>
     <div class="body"><div class="field"><label for="lsName">무슨 제품인가요? <span class="opt-tag">선택</span></label><input class="input" id="lsName" maxlength="60" placeholder="예) 롬앤 쥬시 래스팅 틴트 25 베어 그레이프" value="${esc(LS.name)}"></div>
       <div><p class="small" style="font-weight:700;margin-bottom:8px">종류</p><div class="wrapchips">${CATS.map(c => `<button class="chip sm${LS.cat === c ? ' on' : ''}" data-act="ls-cat" data-c="${c}">${c}</button>`).join('')}</div></div>
-      <div><p class="small" style="font-weight:700;margin-bottom:8px">어느 서랍에 둘까요?</p><div class="wrapchips"><button class="chip sm${!LS.drawer ? ' on' : ''}" data-act="ls-drw" data-d="">서랍 없이</button>${drawers.map(d => `<button class="chip sm${LS.drawer === d.id ? ' on' : ''}" data-act="ls-drw" data-d="${esc(d.id)}">${esc(d.name)}</button>`).join('')}</div></div>
+      <div><p class="small" style="font-weight:700;margin-bottom:8px">어느 서랍에 둘까요?</p><div class="wrapchips"><button class="chip sm${!LS.drawer ? ' on' : ''}" data-act="ls-drw" data-d="">전체에만</button>${drawers.map(d => `<button class="chip sm${LS.drawer === d.id ? ' on' : ''}" data-act="ls-drw" data-d="${esc(d.id)}">${esc(d.name)}</button>`).join('')}</div></div>
       <button class="btn rose" data-act="ls-save">링크 보관하기</button></div>`;
   if (first) openSheet(html); else { const v = $('#lsName') && $('#lsName').value; $('#sheet').innerHTML = '<div class="grab"></div>' + html; if (v !== undefined) $('#lsName').value = v; }
 }
