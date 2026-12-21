@@ -697,22 +697,22 @@ html body:not(._a):not(._b) .tabbar a{height:54px;margin:0 6px;border-radius:27p
 html body:not(._a):not(._b) .tabbar a.on{background:#F0F0F3}
 html body:not(.sub) .fab{bottom:calc(var(--tab-h) + 26px + env(safe-area-inset-bottom))}
 /* 서랍 = 바구니 */
-.bxs{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;margin:16px calc(var(--pad) * -1) 0;padding:2px var(--pad) 4px;scroll-padding:0 var(--pad)}
+.bxs{display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;margin:18px calc(var(--pad) * -1) 0;padding:2px var(--pad) 4px;scroll-padding:0 var(--pad);scroll-snap-type:x proximity}
 .bxs::-webkit-scrollbar{display:none}
-.bx{flex:none;width:148px;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:0;border:0;background:none;font:inherit;color:var(--ink);text-align:left}
+.bx{flex:none;width:min(252px,66vw);scroll-snap-align:start;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:0;border:0;background:none;font:inherit;color:var(--ink);text-align:left}
 .bx-bk{position:relative;display:block;width:100%;aspect-ratio:320/260;margin-bottom:6px;padding:0;border:0;background:none}
 .bx-bk .gx-bk{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 6px 8px rgba(0,0,0,.10))}
-.bx-g{position:absolute;left:17%;right:17%;top:22%;bottom:22%;z-index:2;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:5%}
+.bx-g{position:absolute;left:16%;right:16%;top:21%;bottom:21%;z-index:2;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;gap:5%}
 .bx-g.big{left:16%;right:16%;top:21%;bottom:21%;grid-template-columns:repeat(4,1fr);gap:4%}
-.bx-t{position:relative;display:block;overflow:hidden;border-radius:7px;background:#fff;box-shadow:0 0 0 2px #fff,0 3px 6px rgba(0,0,0,.16)}
+.bx-t{position:relative;display:block;overflow:hidden;border-radius:9px;background:#fff;box-shadow:0 0 0 2px #fff,0 3px 6px rgba(0,0,0,.16)}
 .bx-g.big .bx-t{border-radius:10px}
 .bx-t > img:not(.cut){position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .bx-t > img.cut{position:absolute;inset:8%;width:84%;height:84%;object-fit:contain}
 .bx-t i{position:absolute;inset:0;display:grid;place-items:center;background:rgba(17,17,17,.55);color:#fff;font-style:normal;font-size:13px;font-weight:700}
-.bx b{max-width:100%;font-size:15px;line-height:20px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bx small{font-size:12px;line-height:16px;color:var(--sub)}
+.bx b{max-width:100%;padding-left:4px;font-size:17px;line-height:23px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bx small{padding-left:4px;font-size:13px;line-height:18px;color:var(--sub)}
 .bx.add .gx-bk{opacity:.35}
-.bx-plus{position:absolute;left:50%;top:50%;z-index:2;width:36px;height:36px;transform:translate(-50%,-50%);display:grid;place-items:center;border-radius:18px;background:#111;color:#fff}
+.bx-plus{position:absolute;left:50%;top:50%;z-index:2;width:44px;height:44px;transform:translate(-50%,-50%);display:grid;place-items:center;border-radius:18px;background:#111;color:#fff}
 .bx-plus svg{width:20px;height:20px}
 .bx-plus.big{width:52px;height:52px;border-radius:26px}
 .bx-plus.big svg{width:26px;height:26px}
@@ -2506,7 +2506,7 @@ function bxGrid(list, max) {
 const bxList = id => records.filter(r => inDid(r, id || 'all')).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 function gxDrwStrip() {
   ui.drw = '';
-  const card = (id, name, l) => `<button class="bx" data-act="go" data-h="#/drawer/${esc(id || 'all')}"><span class="bx-bk">${gxBasketSvg()}<span class="bx-g">${bxGrid(l, 4)}</span></span><b>${esc(name)}</b><small>${l.length}개</small></button>`;
+  const card = (id, name, l) => `<button class="bx" data-act="go" data-h="#/drawer/${esc(id || 'all')}"><span class="bx-bk">${gxBasketSvg()}<span class="bx-g">${bxGrid(l, 6)}</span></span><b>${esc(name)}</b><small>${l.length}개</small></button>`;
   return `<div class="bxs">${card('', '전체', bxList(''))}${drawers.map(d => card(d.id, d.name, bxList(d.id))).join('')}<button class="bx add" data-act="new-drawer" data-for="home"><span class="bx-bk">${gxBasketSvg()}<span class="bx-plus">${I.plus}</span></span><b>새 서랍</b><small>&nbsp;</small></button></div>`;
 }
 function gxDrawer(id) {
