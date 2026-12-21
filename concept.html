@@ -696,6 +696,33 @@ html body:not(._a):not(._b) .tabbar-in{height:68px;padding:0 8px}
 html body:not(._a):not(._b) .tabbar a{height:54px;margin:0 6px;border-radius:27px}
 html body:not(._a):not(._b) .tabbar a.on{background:#F0F0F3}
 html body:not(.sub) .fab{bottom:calc(var(--tab-h) + 26px + env(safe-area-inset-bottom))}
+/* 서랍 = 바구니 */
+.bxs{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;margin:16px calc(var(--pad) * -1) 0;padding:2px var(--pad) 4px;scroll-padding:0 var(--pad)}
+.bxs::-webkit-scrollbar{display:none}
+.bx{flex:none;width:148px;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:0;border:0;background:none;font:inherit;color:var(--ink);text-align:left}
+.bx-bk{position:relative;display:block;width:100%;aspect-ratio:320/260;margin-bottom:6px;padding:0;border:0;background:none}
+.bx-bk .gx-bk{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 6px 8px rgba(0,0,0,.10))}
+.bx-g{position:absolute;left:17%;right:17%;top:22%;bottom:22%;z-index:2;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:5%}
+.bx-g.big{left:16%;right:16%;top:21%;bottom:21%;grid-template-columns:repeat(4,1fr);gap:4%}
+.bx-t{position:relative;display:block;overflow:hidden;border-radius:7px;background:#fff;box-shadow:0 0 0 2px #fff,0 3px 6px rgba(0,0,0,.16)}
+.bx-g.big .bx-t{border-radius:10px}
+.bx-t > img:not(.cut){position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.bx-t > img.cut{position:absolute;inset:8%;width:84%;height:84%;object-fit:contain}
+.bx-t i{position:absolute;inset:0;display:grid;place-items:center;background:rgba(17,17,17,.55);color:#fff;font-style:normal;font-size:13px;font-weight:700}
+.bx b{max-width:100%;font-size:15px;line-height:20px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bx small{font-size:12px;line-height:16px;color:var(--sub)}
+.bx.add .gx-bk{opacity:.35}
+.bx-plus{position:absolute;left:50%;top:50%;z-index:2;width:36px;height:36px;transform:translate(-50%,-50%);display:grid;place-items:center;border-radius:18px;background:#111;color:#fff}
+.bx-plus svg{width:20px;height:20px}
+.bx-plus.big{width:52px;height:52px;border-radius:26px}
+.bx-plus.big svg{width:26px;height:26px}
+.dw-hero{margin:6px -6px 0}
+.bx-bk.big{margin:0}
+.dw-n{margin-top:10px;text-align:center;font-size:13px;line-height:18px;color:var(--sub)}
+.dw-n b{color:var(--ink);font-weight:700}
+.dw-chips{margin-top:20px}
+.dw-grid{margin-top:14px}
+.dw-empty{margin-top:4px;text-align:center;font-size:14px;color:var(--sub)}
 /* sheet / dialog / toast */
 .scrim{position:fixed;inset:0;z-index:60;background:rgba(10,10,20,.42);opacity:0;pointer-events:none;transition:opacity .2s}
 .scrim.show{opacity:1;pointer-events:auto}
@@ -2350,7 +2377,7 @@ VIEWS.home = () => {
   const d = ui.drw ? D(ui.drw) : null, dn = d ? records.filter(r => r.drawer === d.id).length : records.length;
   return `<div class="wrap" style="padding-top:14px">
     <label class="search">${I.search}<input id="pq" data-in="q" value="${esc(ui.q)}" placeholder="브랜드, 제품명, 컬러로 찾기" autocomplete="off" type="search">${ui.q ? `<button class="x" data-act="q-clear" aria-label="지우기">${I.close}</button>` : ''}</label>
-    ${drwStrip()}
+    ${gxDrwStrip()}
     <div class="dt-div"></div>
     <div class="dt-bar"><h2>${d ? esc(d.name) : '전체'}<small>${dn}</small></h2>${d ? `<button class="link" data-act="drawer-menu" data-d="${esc(d.id)}">서랍 편집</button>` : ''}</div>
     <div id="pres" style="margin-top:8px">${pouchResults()}</div></div>`;
@@ -2405,14 +2432,18 @@ const gxPics = l => (l.some(r => !r.linkOnly) ? l.filter(r => !r.linkOnly) : l).
 const gxStar = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1v18M1 10h18M3.6 3.6l12.8 12.8M16.4 3.6 3.6 16.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 const gxBurst = (() => { const n = 18, p = []; for (let i = 0; i < n * 2; i++) { const a = Math.PI * i / n, r = i % 2 ? 42 : 50; p.push(`${(50 + r * Math.sin(a)).toFixed(1)}% ${(50 - r * Math.cos(a)).toFixed(1)}%`); } return `polygon(${p.join(',')})`; })();
 const gxBar = '<span class="gx-bc" aria-hidden="true"><i></i></span>';
-function gxBasket(list, tag) {
+function gxBasketSvg() {
+  if (gxBasketSvg.c) return gxBasketSvg.c;
   const L = [];
   for (let x = 46; x <= 274.5; x += 19) { const xo = 10 + (x - 46) * 300 / 228; L.push([x, 50, x, 210], [x, 50, xo, 20], [x, 210, xo, 240]); }
   for (let y = 50; y <= 210.5; y += 20) { const yo = 20 + (y - 50) * 220 / 160; L.push([46, y, 274, y], [46, y, 10, yo], [274, y, 310, yo]); }
   const d = L.map(([a, b, c, e]) => `M${a.toFixed(1)} ${b.toFixed(1)}L${c.toFixed(1)} ${e.toFixed(1)}`).join('');
   const handle = y => `<rect x="92" y="${y}" width="136" height="13" rx="6.5" fill="#FF4FA3"/><rect x="99" y="${y + 2.5}" width="122" height="3" rx="1.5" fill="#fff" opacity=".5"/>`;
   const svg = `<svg class="gx-bk" viewBox="0 0 320 260" aria-hidden="true"><g fill="none" stroke-linecap="round"><path d="${d}" stroke="#9CA2A8" stroke-width="2.2"/><path d="${d}" stroke="#FBFCFD" stroke-width=".7"/><rect x="46" y="50" width="228" height="160" rx="10" stroke="#9CA2A8" stroke-width="2.6"/><rect x="10" y="20" width="300" height="220" rx="18" stroke="#8B9299" stroke-width="4.2"/><rect x="10" y="20" width="300" height="220" rx="18" stroke="#fff" stroke-width="1.2"/></g>${handle(13)}${handle(234)}</svg>`;
-  const pics = gxPics(list);
+  return (gxBasketSvg.c = svg);
+}
+function gxBasket(list, tag) {
+  const svg = gxBasketSvg(), pics = gxPics(list);
   return `<div class="gx-bkw">${svg}${gxPk(pics, tag)}${list.length > 6 && pics.length === 6 ? `<span class="gx-more">+${list.length - 6}</span>` : ''}</div>`;
 }
 const gxHead = (en, ko) => `<div class="gx-hd"><h3>${en}</h3><p>${ko}</p></div>`;
@@ -2466,6 +2497,34 @@ GFX[''] = list => {
       <div class="fd-rail">${l.slice(0, 10).map((r, i) => gxRailCard(r, k, i)).join('')}</div></section>`; }).join('');
   return html ? `<div class="fd">${html}</div>` : `<div class="grid wide">${list.map(r => pcard(r)).join('')}</div>`;
 };
+
+/* 서랍 = 바구니. 홈에서는 큰 바구니 카드, 누르면 서랍 상세 */
+function bxGrid(list, max) {
+  const src = list.filter(r => r.decision !== 'pass'), pr = src.filter(r => !r.linkOnly).concat(src.filter(r => r.linkOnly)), pics = pr.slice(0, max), more = pr.length - pics.length;
+  return pics.map((r, i) => `<span class="bx-t">${imgTag(r)}${i === max - 1 && more > 0 ? `<i>+${more + 1}</i>` : ''}</span>`).join('');
+}
+const bxList = id => records.filter(r => inDid(r, id || 'all')).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+function gxDrwStrip() {
+  ui.drw = '';
+  const card = (id, name, l) => `<button class="bx" data-act="go" data-h="#/drawer/${esc(id || 'all')}"><span class="bx-bk">${gxBasketSvg()}<span class="bx-g">${bxGrid(l, 4)}</span></span><b>${esc(name)}</b><small>${l.length}개</small></button>`;
+  return `<div class="bxs">${card('', '전체', bxList(''))}${drawers.map(d => card(d.id, d.name, bxList(d.id))).join('')}<button class="bx add" data-act="new-drawer" data-for="home"><span class="bx-bk">${gxBasketSvg()}<span class="bx-plus">${I.plus}</span></span><b>새 서랍</b><small>&nbsp;</small></button></div>`;
+}
+function gxDrawer(id) {
+  const all = id === 'all', d = all ? { id: 'all', name: '전체' } : D(id);
+  if (!d) { setTimeout(() => go('#/')); return ''; }
+  const l = bxList(all ? '' : id), live = l.filter(r => r.decision !== 'pass'), c = counts(live);
+  if (ui.dwId !== id) { ui.dwId = id; ui.dwst = ''; }
+  const shown = l.filter(r => !ui.dwst || (stage(r) === ui.dwst && r.decision !== 'pass'));
+  const meta = STAGES.filter(([k]) => c[k]).map(([k, t]) => `${t} ${c[k]}`).join(' · ');
+  return `${topbar(d.name, { right: all ? '' : `<button class="ib" data-act="drawer-menu" data-d="${esc(d.id)}" aria-label="서랍 메뉴">${I.more}</button>` })}
+    <div class="wrap dw">
+      <div class="dw-hero">${l.length ? `<span class="bx-bk big">${gxBasketSvg()}<span class="bx-g big">${bxGrid(l, 8)}</span></span>` : `<button class="bx-bk big" data-act="add-to" data-d="${esc(all ? '' : id)}">${gxBasketSvg()}<span class="bx-plus big">${I.plus}</span></button>`}</div>
+      <p class="dw-n"><b>${l.length}개</b>${meta ? ` · ${meta}` : ''}</p>
+      ${l.length ? `<div class="chips dw-chips"><button class="chip sm${!ui.dwst ? ' on' : ''}" data-act="dwst" data-st="">전체 <small>${l.length}</small></button>${STAGES.map(([k, t]) => c[k] ? `<button class="chip sm${ui.dwst === k ? ' on' : ''}" data-act="dwst" data-st="${k}">${t} <small>${c[k]}</small></button>` : '').join('')}</div>
+      <div class="gx-grid dw-grid">${shown.map(gxCard).join('')}</div>` : `<p class="dw-empty">바구니를 눌러 제품을 담아요.</p>`}
+      <div style="height:${c.saved ? 96 : 32}px"></div></div>
+    ${c.saved ? `<div class="cta"><div class="cta-in"><button class="btn rose" data-act="test" data-d="${esc(all ? 'all' : id)}">찜 ${c.saved}개 매장 테스트</button></div></div>` : ''}`;
+}
 function pouchResults() {
   const q = ui.q.trim().toLowerCase();
   if (ui.pmode === 'drawers' && !q) {
@@ -2518,6 +2577,7 @@ VIEWS.drawer0 = id => {
       ${passed.length ? `<div class="pass-sec"><div class="sec-h"><h2>패스한 제품 <span class="muted" style="font-size:15px;margin-left:4px">${passed.length}</span></h2></div><p class="small muted" style="margin:-6px 0 12px">안 사기로 한 제품도 기록은 남겨 둬요. 나중에 또 고민될 때 확인해요.</p><div class="grid">${passed.map(r => pcard(r)).join('')}</div></div>` : ''}${trN ? `<div style="margin-top:22px"><button class="tr-entry" data-act="go" data-h="#/trash/${esc(id)}"><span style="width:22px;color:var(--red);flex:none">${I.trash}</span><span style="flex:1"><b style="display:block;font-size:14px">이 서랍 휴지통 ${trN}개</b><span class="xs muted">패스하거나 실패한 제품과 이유</span></span><span style="width:18px;color:#A9A9B2;flex:none">${I.chev}</span></button></div>` : ''}</div>
     <div class="cta"><div class="cta-in">${cta}</div></div>`;
 };
+VIEWS.drawer = id => gxDrawer(id);
 /* ---------- 제품 상세 ---------- */
 VIEWS.item = id => {
   const r = R(id); if (!r) { setTimeout(() => back('#/pouch')); return ''; }
@@ -3111,6 +3171,7 @@ const ACT = {
   'test-cat': () => { TCAT = ui.cat === '전체' ? '' : ui.cat; startTest(ui.drw || 'all'); },
   'cmp-cat': () => { CMP = { g: ui.drw || 'all', sel: [], cat: ui.cat === '전체' ? '' : ui.cat }; go('#/compare'); },
   'fd-all': el => { ui.st = el.dataset.st; rerender(); const c = document.querySelector('#pres .chips'); c && scrollTo({ top: Math.max(0, c.getBoundingClientRect().top + scrollY - 120) }); },
+  dwst: el => { ui.dwst = el.dataset.st; rerender(); },
   compare: el => { CMP = { g: el.dataset.g, sel: [] }; go('#/compare'); },
   'cmp-tg': el => { const id = el.dataset.id; if (CMP.sel.includes(id)) CMP.sel = CMP.sel.filter(x => x !== id); else if (CMP.sel.length >= 3) return toast('최대 3개까지 비교할 수 있어요'); else CMP.sel.push(id); rerender(); },
   'report-done': el => {
