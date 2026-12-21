@@ -547,9 +547,16 @@ body.dragging{user-select:none;-webkit-user-select:none}
 .tl-c.hi .tl-bar i:nth-child(-n+3){background:#FF4FA3}
 .tl-c.hi .tl-bar.v2 i:nth-child(3){background:#DEDEE3}
 .tl-pc{display:flex;flex-direction:column;gap:2px;margin-top:10px;font-size:13px;line-height:18px;color:var(--ink2)}
-.cta.home-fix{bottom:calc(var(--tab-h) + env(safe-area-inset-bottom));padding-bottom:12px}
-#app:has(.home-fix){padding-bottom:calc(var(--tab-h) + 96px + env(safe-area-inset-bottom))}
-@media (min-width:900px){.cta.home-fix{bottom:0;padding-bottom:calc(14px + env(safe-area-inset-bottom))}}
+.fab{position:fixed;z-index:44;right:max(var(--pad),calc((100vw - 600px) / 2 + var(--pad)));bottom:calc(var(--tab-h) + 14px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;height:52px;max-width:220px;padding:0 20px 0 16px;border:0;border-radius:26px;background:#111;color:#fff;font:inherit;font-size:15px;font-weight:700;box-shadow:0 8px 20px rgba(17,17,17,.22);overflow:hidden;white-space:nowrap;transition:max-width .25s ease,padding .25s ease}
+.fab:active{background:#000}
+.fab-ic{flex:none;display:inline-flex;width:22px;height:22px}
+.fab-ic svg{width:22px;height:22px}
+.fab-t b{color:#FF4FA3;font-weight:800;margin-left:2px}
+.fab-t{transition:opacity .15s}
+.fab.fab-s{max-width:52px;padding:0 15px}
+.fab.fab-s .fab-t{opacity:0}
+#app:has(.fab){padding-bottom:calc(var(--tab-h) + 84px + env(safe-area-inset-bottom))}
+@media (min-width:900px){.fab{bottom:calc(24px + env(safe-area-inset-bottom))}}
 /* ===== 쇼핑리스트 구매 예정: 영수증 ===== */
 :root{--cream:#FBF7EE;--mono:"IBM Plex Mono","Pretendard Variable",Pretendard,ui-monospace,Menlo,monospace}
 .rc-wrap{margin:22px 0 8px;filter:drop-shadow(0 6px 14px rgba(80,60,30,.10))}
@@ -2262,6 +2269,9 @@ VIEWS.home = () => {
 function inDid(r, did) { return !did || did === 'all' ? true : did === 'none' ? !drawerOf(r) : r.drawer === did; }
 function didName(did) { return !did || did === 'all' ? '전체 제품' : did === 'none' ? '서랍 없는 제품' : (D(did) || {}).name || ''; }
 let TCAT = '';
+// 플로팅 버튼: 내려가면 아이콘만, 올라오면 글자까지
+let FAB_MINI = false, FAB_Y = 0;
+addEventListener('scroll', () => { const y = scrollY, f = document.querySelector('.fab'); if (!f) { FAB_Y = y; return; } if (Math.abs(y - FAB_Y) < 8) return; FAB_MINI = y > FAB_Y && y > 80; f.classList.toggle('fab-s', FAB_MINI); FAB_Y = y; }, { passive: true });
 /* 홈 위 서랍 줄: 에이블리 찜 폴더처럼 사진 조각을 모아 보여 줘요 */
 function drwOk() { if (ui.drw && ui.drw !== 'none' && !D(ui.drw)) ui.drw = ''; if (ui.drw === 'none' && !records.some(r => !drawerOf(r))) ui.drw = ''; }
 function drwTile(id, name, list) {
@@ -2291,7 +2301,7 @@ function testedList(list) {
 function homeActs(pool) {
   const cn = ui.cat === '전체' ? '' : (CAT_SHORT[ui.cat] || ui.cat) + ' ', did = ui.drw || 'all';
   if (ui.st === 'saved') { const n = pool.filter(r => stage(r) === 'saved' && r.decision !== 'pass').length;
-    return n ? `<div class="cta home-fix"><div class="cta-in"><button class="btn rose" data-act="test-cat">${cn}찜 ${n}개 매장 테스트 시작</button></div></div>` : ''; }
+    return n ? `<button class="fab${FAB_MINI ? ' fab-s' : ''}" data-act="test-cat" aria-label="${cn}찜 ${n}개 매장 테스트 시작"><span class="fab-ic">${I.store}</span><span class="fab-t">매장 테스트 <b>${n}</b></span></button>` : ''; }
   if (ui.st === 'tested') { const t = pool.filter(r => isTested(r) && !r.bought).length, c = pool.filter(r => !r.linkOnly).length;
     return t ? `<div class="home-acts"><button class="btn line md" data-act="go" data-h="#/report/${esc(did)}">결과 보고서</button>${c >= 2 ? `<button class="btn line md" data-act="cmp-cat">${cn}나란히 비교</button>` : ''}</div>` : ''; }
   if (ui.st === 'buy') return pool.some(r => r.decision === 'buy' && !r.bought) ? '<button class="btn line md home-cta" data-act="go" data-h="#/plan">쇼핑리스트에서 순위 정하기</button>' : '';
