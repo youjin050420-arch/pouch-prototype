@@ -608,6 +608,34 @@ body.rcbg .seg{background:#ECE8E1}
 .rc-acts .btn.sm{height:32px;padding:0 14px;font-size:13px}
 .rc-hr.dot{border-top-style:dotted;margin:8px 0}
 
+/* 토너먼트: 라운드 칩 · 순위 사다리 · 고른 카드 표시 */
+.tv-h{padding:8px var(--pad) 16px;text-align:center}
+.tv-chip{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 12px;border-radius:14px;background:#FFE3F1;color:#C81E73;font-size:13px;font-weight:700}
+.tv-chip.last{background:#111;color:#fff}
+.tv-tt{margin-top:10px;font-size:21px;line-height:29px;font-weight:800;letter-spacing:-.4px}
+.tv-sub{margin-top:2px;font-size:13px;line-height:18px;color:var(--sub)}
+.tv-lw{margin-top:14px}
+.tv-lad{display:flex;justify-content:center;gap:6px;list-style:none;margin:0;padding:0;flex-wrap:wrap}
+.tv-lad li{position:relative;width:36px;height:36px}
+.tv-im{position:relative;display:block;width:36px;height:36px;border-radius:10px;overflow:hidden;background:#F3F3F5}
+.tv-im > img:not(.cut){position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tv-im.q{display:grid;place-items:center;border:1.5px dashed #D5D5DA;background:#fff;color:#A9A9B2;font-size:13px;font-weight:700}
+.tv-lad li i{position:absolute;left:-4px;top:-4px;width:16px;height:16px;border-radius:8px;display:grid;place-items:center;background:#111;color:#fff;font-style:normal;font-size:10px;font-weight:800;box-shadow:0 0 0 2px #fff}
+.tv-lad li:first-child.on i{background:#FF4FA3}
+.tv-lc{margin-top:8px;font-size:12px;line-height:16px;color:var(--sub)}
+.vs-c{position:relative}
+.vs-c.pk{border-color:#FF4FA3;box-shadow:0 0 0 2px #FF4FA3;transform:scale(1.02)}
+.vs-c.pk::after{content:"골랐어요";position:absolute;left:10px;top:10px;z-index:3;height:28px;padding:0 11px;border-radius:14px;background:#FF4FA3;color:#fff;font-size:13px;font-weight:700;line-height:28px;box-shadow:0 4px 10px rgba(255,79,163,.35)}
+.vs.picking .vs-c:not(.pk){opacity:.4;transition:opacity .2s}
+.vs.picking .vs-mid{opacity:0}
+.tv-done{display:inline-flex;height:26px;align-items:center;padding:0 10px;border-radius:13px;background:#F3F3F5;color:var(--ink2);font-size:12px;font-weight:700;margin-bottom:6px}
+.tr-list .tr-it:first-child{padding:16px 6px 16px 14px;border-width:2px}
+.tr-list .tr-it:first-child .th{width:72px;height:72px;border-radius:14px}
+.tr-list .tr-it:first-child .t span{font-size:16px;line-height:22px;white-space:normal}
+.tr-list .tr-it:first-child .t small{font-size:15px}
+.tv-im > img.cut{position:absolute;inset:8%;width:84%;height:84%;object-fit:contain}
+html body:not(._a):not(._b) .tr-it .rp-n{-webkit-mask:none;mask:none;width:24px;height:24px;border-radius:8px;background:#F3F3F5;color:var(--ink);font-size:12px;font-weight:800}
+html body:not(._a):not(._b) .tr-it .rp-n.top{background:#FF4FA3;color:#fff}
 /* sheet / dialog / toast */
 .scrim{position:fixed;inset:0;z-index:60;background:rgba(10,10,20,.42);opacity:0;pointer-events:none;transition:opacity .2s}
 .scrim.show{opacity:1;pointer-events:auto}
@@ -1695,7 +1723,7 @@ function tourFinal() {
   T.pick = T.pick.filter(id => T.ranked.includes(id));
   const picked = list.filter(r => T.pick.includes(r.id)), sum = picked.reduce((s, r) => s + (+r.price || 0), 0);
   return `${topbar('순위 확정')}
-    <div class="wrap" style="padding-top:10px"><h2 style="font-size:21px;font-weight:800">${esc(grpName(T.g))} 구매 순위</h2>
+    <div class="wrap" style="padding-top:10px">${T.round ? `<p class="tv-done">대결 ${T.round}번으로 정한 순위</p>` : ''}<h2 style="font-size:21px;font-weight:800">${esc(grpName(T.g))} 구매 순위</h2>
       <p class="small muted" style="margin-top:4px;line-height:1.55">살 제품을 눌러서 골라요. 순위가 낮아도 갖고 싶으면 같이 고르면 돼요.<br>순서는 오른쪽 손잡이를 끌어서 바꿔요.${T.out.length ? ` 안 사기로 한 ${T.out.length}개는 보류로 옮겼어요.` : ''}</p>
       <div class="tr-list" data-sort="tour" style="margin-top:14px">${list.map((r, i) => { const on = T.pick.includes(r.id); return `<div class="tr-it${on ? ' on' : ''}" data-id="${esc(r.id)}" data-act="tr-tg" role="button" tabindex="0" aria-pressed="${on}">
         <span class="rp-n${i === 0 ? ' top' : ''}">${i + 1}</span><span class="th">${imgTag(r)}${r.shade ? swatch(r) : ''}</span>
@@ -2725,6 +2753,14 @@ VIEWS.report = did => {
     <div class="cta">${nBuy ? `<p class="cta-note">살래요 ${nBuy}개 · ${won(all.filter(r => r.decision === 'buy').reduce((s, r) => s + (+r.price || 0), 0)) || '가격 정보 없음'}</p>` : ''}<div class="cta-in">
       <button class="btn rose" data-act="report-done" data-d="${esc(did)}">${nBuy >= 2 ? `살래요 ${nBuy}개 순위 정하기` : nBuy === 1 ? '쇼핑리스트에 담기' : '결정 마치기'}</button></div></div>`;
 };
+/* 토너먼트 진행 표시 (PiKi 참고): 남은 대결 수 · 지금까지 순위 사다리 */
+function tourLeft() { const lg = n => Math.ceil(Math.log2(Math.max(1, n))); let s = T.cur ? lg(T.hi - T.lo + 1) : 0; T.queue.forEach((_, i) => { s += lg(T.ranked.length + 2 + i); }); return s; }
+function tourLadder() {
+  const n = T.total - T.out.length, li = [];
+  T.ranked.forEach((id, i) => { const r = R(id); li.push(`<li class="on"><span class="tv-im">${r ? imgTag(r) : ''}</span><i>${i + 1}</i></li>`); });
+  for (let i = T.ranked.length; i < n; i++) li.push('<li><span class="tv-im q">?</span></li>');
+  return `<div class="tv-lw"><ol class="tv-lad" aria-label="${n}개 중 ${T.ranked.length}개 순위 정함">${li.join('')}</ol><p class="tv-lc">지금까지 순위 · ${n}개 중 ${T.ranked.length}개</p></div>`;
+}
 /* ---------- 토너먼트 (두 개씩 골라 순위) ---------- */
 function startTour(g) {
   const pool = records.filter(r => grp(r) === g && r.decision === 'buy' && !r.bought).sort((a, b) => (a.priority || 99) - (b.priority || 99));
@@ -2744,8 +2780,7 @@ VIEWS.tour = () => {
       ${r.pros ? `<span class="xs" style="color:var(--rose-d);font-weight:600">+ ${esc(r.pros)}</span>` : ''}${r.cons ? `<span class="xs muted">− ${esc(r.cons)}</span>` : ''}</span><span class="go">이게 더 좋아요</span></button>
       <button class="vs-x" data-act="tour-out" data-id="${esc(r.id)}">이건 안 살래요</button></div>`;
     return `${topbar(grpName(T.g) + ' 순위 정하기')}
-      <div class="wrap" style="padding:10px var(--pad) 16px;text-align:center"><p class="small" style="font-weight:700;color:var(--rose-d)">${T.round + 1}번째 대결</p><h2 style="font-size:21px;font-weight:800;margin-top:2px">둘 중 더 사고 싶은 건?</h2>
-        <p class="small muted" style="margin-top:4px">${left}개 중 ${T.ranked.length}개 순위 확정</p><div class="tprog" style="margin:12px 0 0"><i style="width:${T.ranked.length / Math.max(1, left) * 100}%"></i></div></div>
+      <div class="tv-h">${(() => { const n = tourLeft(); return `<p class="tv-chip${n === 1 ? ' last' : ''}">${n === 1 ? '마지막 대결' : `${T.round + 1}번째 대결`}</p><h2 class="tv-tt">둘 중 더 사고 싶은 건?</h2><p class="tv-sub">${n === 1 ? '이것만 고르면 순위가 정해져요' : `남은 대결 최대 ${n}번`}</p>`; })()}${tourLadder()}</div>
       <div class="vs">${card(a, 'cur')}${card(b, 'other')}<span class="vs-mid">VS</span></div>`;
   }
   return tourFinal();
@@ -2945,7 +2980,7 @@ const ACT = {
   unbuy: el => { patch(el.dataset.id, r => { r.decision = 'hold'; delete r.priority; return r; }); normPriority(); toast('보류로 옮겼어요'); rerender(); },
   'plan-tab': el => { ui.planTab = el.dataset.t; rerender(); },
   tour: el => startTour(el.dataset.g),
-  'tour-pick': el => { const mid = (T.lo + T.hi) >> 1; if (el.dataset.s === 'cur') T.hi = mid; else T.lo = mid + 1; T.round++; stepIns(); rerender(); },
+  'tour-pick': el => { if (!T || T.busy) return; T.busy = true; const v = el.closest('.vs'); v && v.classList.add('picking'); el.classList.add('pk'); setTimeout(() => { if (!T) return; T.busy = false; const mid = (T.lo + T.hi) >> 1; if (el.dataset.s === 'cur') T.hi = mid; else T.lo = mid + 1; T.round++; stepIns(); rerender(); }, 360); },
   'tour-out': el => { const id = el.dataset.id; patch(id, r => { r.decision = 'hold'; delete r.priority; return r; }); T.out.push(id);
     if (id === T.cur) nextIns(); else { T.ranked = T.ranked.filter(x => x !== id); T.lo = 0; T.hi = T.ranked.length; stepIns(); }
     if (T.cur === null && T.ranked.length < 1) { T = null; return go('#/plan'); } rerender(); },
