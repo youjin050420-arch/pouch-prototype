@@ -547,6 +547,9 @@ body.dragging{user-select:none;-webkit-user-select:none}
 .tl-c.hi .tl-bar i:nth-child(-n+3){background:#FF4FA3}
 .tl-c.hi .tl-bar.v2 i:nth-child(3){background:#DEDEE3}
 .tl-pc{display:flex;flex-direction:column;gap:2px;margin-top:10px;font-size:13px;line-height:18px;color:var(--ink2)}
+.cta.home-fix{bottom:calc(var(--tab-h) + env(safe-area-inset-bottom));padding-bottom:12px}
+#app:has(.home-fix){padding-bottom:calc(var(--tab-h) + 96px + env(safe-area-inset-bottom))}
+@media (min-width:900px){.cta.home-fix{bottom:0;padding-bottom:calc(14px + env(safe-area-inset-bottom))}}
 /* ===== 쇼핑리스트 구매 예정: 영수증 ===== */
 :root{--cream:#FBF7EE;--mono:"IBM Plex Mono","Pretendard Variable",Pretendard,ui-monospace,Menlo,monospace}
 .rc-wrap{margin:22px 0 8px;filter:drop-shadow(0 6px 14px rgba(80,60,30,.10))}
@@ -2288,7 +2291,7 @@ function testedList(list) {
 function homeActs(pool) {
   const cn = ui.cat === '전체' ? '' : (CAT_SHORT[ui.cat] || ui.cat) + ' ', did = ui.drw || 'all';
   if (ui.st === 'saved') { const n = pool.filter(r => stage(r) === 'saved' && r.decision !== 'pass').length;
-    return n ? `<button class="btn rose md home-cta" data-act="test-cat">${cn}찜 ${n}개 매장 테스트 시작</button>` : ''; }
+    return n ? `<div class="cta home-fix"><div class="cta-in"><button class="btn rose" data-act="test-cat">${cn}찜 ${n}개 매장 테스트 시작</button></div></div>` : ''; }
   if (ui.st === 'tested') { const t = pool.filter(r => isTested(r) && !r.bought).length, c = pool.filter(r => !r.linkOnly).length;
     return t ? `<div class="home-acts"><button class="btn line md" data-act="go" data-h="#/report/${esc(did)}">결과 보고서</button>${c >= 2 ? `<button class="btn line md" data-act="cmp-cat">${cn}나란히 비교</button>` : ''}</div>` : ''; }
   if (ui.st === 'buy') return pool.some(r => r.decision === 'buy' && !r.bought) ? '<button class="btn line md home-cta" data-act="go" data-h="#/plan">쇼핑리스트에서 순위 정하기</button>' : '';
