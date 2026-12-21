@@ -606,6 +606,32 @@ body.rcbg .seg{background:#ECE8E1}
 .rc-acts .btn.sm{height:32px;padding:0 14px;font-size:13px}
 .rc-hr.dot{border-top-style:dotted;margin:8px 0}
 
+/* 제품 상세 하단 독 */
+.dock{position:fixed;z-index:44;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));padding:0 12px;pointer-events:none}
+.dock-in{pointer-events:auto;max-width:560px;margin:0 auto;display:flex;align-items:center;gap:2px;height:68px;padding:6px;border-radius:34px;background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(16px) saturate(180%);backdrop-filter:blur(16px) saturate(180%);box-shadow:0 10px 30px rgba(17,17,17,.14),inset 0 0 0 1px rgba(17,17,17,.06)}
+.dk-b{flex:none;width:54px;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;border:0;background:none;color:var(--ink);font:inherit;border-radius:28px}
+.dk-b:active{background:#F3F3F5}
+.dk-b svg{width:24px;height:24px}
+.dk-b small{display:block;max-width:52px;font-size:11px;line-height:14px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dk-b.back{width:46px}
+.dk-p{flex:1;min-width:0;height:56px;display:flex;align-items:center;gap:8px;padding:0 10px 0 8px;border:0;border-radius:28px;background:#F3F3F5;font:inherit;color:var(--ink)}
+.dk-th{flex:none;position:relative;width:40px;height:40px;border-radius:50%;overflow:hidden;background:#fff}
+.dk-th > img:not(.cut),.dk-ci > img:not(.cut){position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.dk-pt{flex:1;min-width:0;font-size:14px;line-height:18px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.dk-up{flex:none;display:inline-flex;width:16px;height:16px;color:var(--sub);transform:rotate(-90deg)}
+.dk-up svg{width:16px;height:16px}
+.dk-go{flex:none;height:56px;margin-left:4px;padding:0 18px;border:0;border-radius:28px;background:#111;color:#fff;font:inherit;font-size:15px;font-weight:700;white-space:nowrap}
+.dk-go:active{background:#000}
+.dk-cl{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;margin:0 calc(var(--pad) * -1) 16px;padding:2px var(--pad)}
+.dk-c{flex:none;width:80px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:0;border:0;background:none;font:inherit;color:var(--ink2);text-align:center}
+.dk-ci{position:relative;display:block;width:80px;height:80px;border-radius:14px;overflow:hidden;background:#F6F7F9;box-shadow:inset 0 0 0 1px #EDEDED;margin-bottom:4px}
+.dk-c.on .dk-ci{box-shadow:inset 0 0 0 2px #111}
+.dk-c b{font-size:13px;line-height:17px;font-weight:500;word-break:keep-all}
+.dk-c.on b{font-weight:700;color:var(--ink)}
+.dk-c small{font-size:11px;color:var(--sub)}
+.dk-sw{position:absolute;right:6px;bottom:6px;width:22px;height:22px;border-radius:5px;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.15);z-index:2}
+.dk-p{position:relative}
+.dk-sw.sm{position:absolute;left:36px;right:auto;top:auto;bottom:8px;width:14px;height:14px;border-radius:4px;border-width:1.5px}
 /* sheet / dialog / toast */
 .scrim{position:fixed;inset:0;z-index:60;background:rgba(10,10,20,.42);opacity:0;pointer-events:none;transition:opacity .2s}
 .scrim.show{opacity:1;pointer-events:auto}
@@ -2388,15 +2414,16 @@ VIEWS.item = id => {
     ${buddyCard(r)}
     ${simSec(r)}
     ${(() => {
-      const id = esc(r.id);
-      if (!tested) return `<div class="cta"><div class="cta-in"><button class="btn rose" data-act="go" data-h="#/record/${id}">테스트 기록하기</button></div></div>`;
-      if (r.bought || r.decision === 'pass' || trashKind(r)) return '';
-      if (r.decision === 'buy') {
-        const date = `<label class="cta-date">${r.buyDate ? md(r.buyDate) + ' 구매 예정' : '살 날짜 정하기'}<input type="date" data-ch="buydate" data-id="${id}" value="${esc(r.buyDate || '')}"></label>`;
-        const note = [r.priority ? `${esc(grpName(grp(r)))} ${r.priority}순위` : '', date].filter(Boolean).join('<i class="cta-dot">·</i>');
-        return `<div style="height:34px"></div><div class="cta"><div class="cta-in cta-stack"><p class="cta-note">${note}</p><div class="cta-row"><button class="btn line cta-sub" data-act="dec" data-id="${id}" data-d="buy">살래요 취소</button><button class="btn rose" data-act="bought" data-id="${id}">샀어요</button></div></div></div>`;
-      }
-      return `<div class="cta"><div class="cta-in cta-row"><button class="btn line cta-sub" data-act="dec" data-id="${id}" data-d="pass">패스</button><button class="btn rose" data-act="dec" data-id="${id}" data-d="buy">살래요</button></div></div>`;
+      const id = esc(r.id), dn = drawerOf(r) ? drawerOf(r).name : '서랍';
+      const main = !tested ? `<button class="dk-go" data-act="go" data-h="#/record/${id}">테스트 기록</button>`
+        : r.bought || r.decision === 'pass' || trashKind(r) ? ''
+        : r.decision === 'buy' ? `<button class="dk-go" data-act="bought" data-id="${id}">샀어요</button>`
+        : `<button class="dk-go" data-act="dec" data-id="${id}" data-d="buy">살래요</button>`;
+      return `<div class="dock"><div class="dock-in">
+        <button class="dk-b back" data-act="back" aria-label="뒤로">${I.back}</button>
+        <button class="dk-b" data-act="move-sheet" data-id="${id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg><small>${esc(dn)}</small></button>
+        <button class="dk-p" data-act="dock-colors" data-id="${id}"><span class="dk-th">${imgTag(r)}</span>${myColor(r) || r.hex ? `<i class="dk-sw sm" style="background:${esc(myColor(r) || r.hex)}"></i>` : ''}<span class="dk-pt">${esc(r.shade || r.name)}</span><span class="dk-up">${I.chev}</span></button>
+        ${main}</div></div>`;
     })()}`;
 };
 /* ---------- 기록 폼 (테스트 · 단일 기록 공용) ---------- */
@@ -2932,7 +2959,7 @@ const ACT = {
     confirmBox(`'${d.name}' 서랍을 삭제할까요?`, n ? `안에 있던 제품 ${n}개는 지우지 않고 '서랍 없는 제품'으로 옮겨요.` : '빈 서랍이에요.', '삭제', () => {
       drawers = drawers.filter(x => x.id !== d.id); records.forEach(r => { if (r.drawer === d.id) r.drawer = ''; }); commit(); toast('서랍을 삭제했어요'); go('#/pouch'); }); },
   'add-to': el => { A = newAdd(el.dataset.d === 'none' ? '' : el.dataset.d); go('#/add'); },
-  'item-menu': el => { const id = el.dataset.id; menu([...(hasTest(R(id)) ? [['go', I.edit, '테스트 기록 수정', `data-h="#/record/${esc(id)}"`]] : []), ['edit-info', I.edit, '제품 정보 고치기', `data-id="${esc(id)}"`], ['move-sheet', I.move, '다른 서랍으로 옮기기', `data-id="${esc(id)}"`], ...(R(id).pal ? [['pal-toggle', I.spark, '한 가지 색으로 기록하기', `data-id="${esc(id)}"`]] : []), ['del-item', I.trash, '삭제', `data-id="${esc(id)}"`, 'danger']]); },
+  'item-menu': el => { const id = el.dataset.id; menu([...(hasTest(R(id)) ? [['go', I.edit, '테스트 기록 수정', `data-h="#/record/${esc(id)}"`]] : []), ['edit-info', I.edit, '제품 정보 고치기', `data-id="${esc(id)}"`], ['move-sheet', I.move, '다른 서랍으로 옮기기', `data-id="${esc(id)}"`], ...(R(id).pal ? [['pal-toggle', I.spark, '한 가지 색으로 기록하기', `data-id="${esc(id)}"`]] : []), ...(hasTest(R(id)) && !R(id).bought && R(id).decision !== 'buy' && R(id).decision !== 'pass' && !trashKind(R(id)) ? [['dec', I.close, '패스', `data-id="${esc(id)}" data-d="pass"`]] : []), ...(R(id).decision === 'buy' && !R(id).bought ? [['dec', I.close, '살래요 취소', `data-id="${esc(id)}" data-d="buy"`]] : []), ['del-item', I.trash, '삭제', `data-id="${esc(id)}"`, 'danger']]); },
   'move-sheet': el => { const r = R(el.dataset.id); openSheet(`<h3>어느 서랍으로 옮길까요?</h3><div class="body"><div class="wrapchips"><button class="chip${!r.drawer ? ' on' : ''}" data-act="move-to" data-id="${esc(r.id)}" data-d="">서랍 없이</button>${drawers.map(d => `<button class="chip${r.drawer === d.id ? ' on' : ''}" data-act="move-to" data-id="${esc(r.id)}" data-d="${esc(d.id)}">${esc(d.name)}</button>`).join('')}</div></div>`); },
   'move-to': el => { patch(el.dataset.id, r => { r.drawer = el.dataset.d; delete r.priority; return r; }); normPriority(); closeSheet(); toast('옮겼어요'); rerender(); },
   'del-item': el => confirmBox('휴지통으로 옮길까요?', '휴지통에서 언제든 되살릴 수 있어요.', '옮기기', () => { const r = R(el.dataset.id); bin.unshift({ ...r, deletedAt: Date.now() }); records = records.filter(x => x.id !== r.id); commit(); toast('휴지통으로 옮겼어요'); back('#/pouch'); }),
@@ -2951,6 +2978,12 @@ const ACT = {
   drw: el => { ui.drw = el.dataset.d; rerender(); },
   'test-cat': () => { TCAT = ui.cat === '전체' ? '' : ui.cat; startTest(ui.drw || 'all'); },
   'cmp-cat': () => { CMP = { g: ui.drw || 'all', sel: [], cat: ui.cat === '전체' ? '' : ui.cat }; go('#/compare'); },
+  'dock-colors': el => { const r = R(el.dataset.id); if (!r) return; const sib = records.filter(x => x.id === r.id || (!x.linkOnly && budSame(x, r))), it = catOf(r);
+    openSheet(`<h3>${esc([r.brand, r.name].filter(Boolean).join(' '))}</h3><p class="sd">${it && it.k.length ? `컬러 ${it.k.length}가지 중 ${sib.length}개 담음` : `담은 컬러 ${sib.length}개`}</p>
+      <div class="body"><div class="dk-cl">${sib.map(x => `<button class="dk-c${x.id === r.id ? ' on' : ''}" data-act="dock-go" data-id="${esc(x.id)}"><span class="dk-ci">${imgTag(x)}${myColor(x) || x.hex ? `<i class="dk-sw" style="background:${esc(myColor(x) || x.hex)}"></i>` : ''}</span><b>${esc(x.shade || '컬러 미정')}</b><small>${STAGE_TXT[stage(x)] || ''}</small></button>`).join('')}</div>
+      ${r.url && !r.linkOnly ? `<button class="btn line md" data-act="dock-add" data-id="${esc(r.id)}">${I.plus}다른 컬러 담기</button>` : ''}</div>`); },
+  'dock-go': el => { closeSheet(); if (el.dataset.id !== route().arg) go('#/item/' + el.dataset.id); },
+  'dock-add': el => { const r = R(el.dataset.id); closeSheet(); A = newAdd(r.drawer || undefined); A.url = r.url; go('#/add'); loadLink(); },
   compare: el => { CMP = { g: el.dataset.g, sel: [] }; go('#/compare'); },
   'cmp-tg': el => { const id = el.dataset.id; if (CMP.sel.includes(id)) CMP.sel = CMP.sel.filter(x => x !== id); else if (CMP.sel.length >= 3) return toast('최대 3개까지 비교할 수 있어요'); else CMP.sel.push(id); rerender(); },
   'report-done': el => {
